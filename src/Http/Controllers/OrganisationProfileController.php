@@ -64,6 +64,7 @@ class OrganisationProfileController extends Controller
                 'office_bearers' => $organisation->officeBearers()->get()->map->only(['id', 'title', 'name', 'email', 'phone', 'is_public'])->all(),
                 'public_page' => ($values[OrganisationProfile::PUBLIC_PAGE] ?? '0') === '1',
                 'remove_logo' => false,
+                'remove_cover' => false,
             ],
             'hasLogo' => ! empty($values[OrganisationProfile::LOGO]),
         ]);
@@ -77,6 +78,8 @@ class OrganisationProfileController extends Controller
         $rules = [
             'logo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
             'remove_logo' => ['nullable', 'boolean'],
+            'cover' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
+            'remove_cover' => ['nullable', 'boolean'],
             'public_page' => ['nullable', 'boolean'],
             'office_bearers' => ['nullable', 'array', 'max:30'],
             'office_bearers.*.title' => ['nullable', 'string', 'max:100'],
@@ -99,7 +102,9 @@ class OrganisationProfileController extends Controller
             $request->file('logo'),
             $request->boolean('remove_logo'),
             $request->boolean('public_page'),
-            $userId
+            $userId,
+            $request->file('cover'),
+            $request->boolean('remove_cover'),
         );
         OrganisationProfile::saveOfficeBearers($organisation, (array) ($validated['office_bearers'] ?? []));
 
@@ -107,8 +112,7 @@ class OrganisationProfileController extends Controller
 
         $url = route('organisations.profile.show', $organisation->uid);
         if ($request->expectsJson()) {
-            session()->flash('success', 'Profile saved.');
-
+            // The form shows "Profile saved." after its redirect itself; a session flash too would show it twice.
             return response()->json(['success' => true, 'message' => 'Profile saved.', 'redirect_url' => $url]);
         }
 
@@ -118,10 +122,21 @@ class OrganisationProfileController extends Controller
     /** The logo: for those who may see the profile, or anyone when the public page is on. */
     public function logo(Request $request, string $organisationUid): StreamedResponse
     {
+        return $this->image($request, $organisationUid, OrganisationProfile::LOGO);
+    }
+
+    /** The cover image (the public page's banner): the same people as the logo. */
+    public function cover(Request $request, string $organisationUid): StreamedResponse
+    {
+        return $this->image($request, $organisationUid, OrganisationProfile::COVER);
+    }
+
+    private function image(Request $request, string $organisationUid, string $key): StreamedResponse
+    {
         $organisation = $this->find($organisationUid);
         abort_unless(OrganisationProfile::isPublic($organisation) || OrganisationAccess::canView($request->user(), $organisation), 404);
 
-        $path = $organisation->getMetaValue(OrganisationProfile::LOGO);
+        $path = $organisation->getMetaValue($key);
         $disk = Storage::disk(OrganisationProfile::LOGO_DISK);
         abort_unless($path && $disk->exists($path), 404);
 
@@ -151,6 +166,10 @@ class OrganisationProfileController extends Controller
             'officeBearers' => $organisation->officeBearers()->where('is_public', true)->get(),
             // Applicants read them before joining.
             'policyLinks' => OrganisationPolicies::links($organisation),
+            // What other modules add (Join as member, Donate, Events…), for this viewer.
+            'actions' => app(\Iquesters\Organisation\Support\PublicPage::class)->actionsFor($organisation, auth()->user()),
+            'sections' => app(\Iquesters\Organisation\Support\PublicPage::class)->sectionsFor($organisation, auth()->user()),
+            'coverUrl' => $organisation->getMetaValue(OrganisationProfile::COVER) ? route('organisations.cover', $organisation->uid) : null,
         ]);
     }
 

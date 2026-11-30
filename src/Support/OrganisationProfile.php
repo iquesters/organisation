@@ -26,6 +26,11 @@ class OrganisationProfile
     /** meta_key: the logo's path on the private disk. */
     public const LOGO = 'logo_path';
 
+    /** meta_key: the cover image's path (the wide picture at the top of the public page). */
+    public const COVER = 'cover_path';
+
+    public const COVER_DIRECTORY = 'organisation/covers';
+
     /**
      * The profile fields: id (meta_key), label, type, group, whether the public
      * page shows it, and validation rules.
@@ -47,6 +52,9 @@ class OrganisationProfile
             ['id' => 'linkedin', 'label' => 'LinkedIn', 'type' => 'url', 'group' => 'social', 'public' => true, 'rules' => ['nullable', 'url:https', 'max:255']],
             ['id' => 'x', 'label' => 'X (Twitter)', 'type' => 'url', 'group' => 'social', 'public' => true, 'rules' => ['nullable', 'url:https', 'max:255']],
             ['id' => 'youtube', 'label' => 'YouTube', 'type' => 'url', 'group' => 'social', 'public' => true, 'rules' => ['nullable', 'url:https', 'max:255']],
+            // The public page's colour (the cover band, buttons, links). Not shown as a detail.
+            ['id' => 'theme_color', 'label' => 'Page colour', 'type' => 'text', 'group' => 'look', 'public' => false, 'page' => false, 'placeholder' => 'e.g. #4f46e5',
+                'helperText' => 'A colour code like #1d4ed8 (the main colour of your logo works well). Empty: indigo.', 'rules' => ['nullable', 'regex:/^#[0-9a-fA-F]{6}$/']],
             // The organisation's own Terms / Privacy policy (members agree to them when applying).
             // A link, or the text here; neither: the platform's pages. Shown on their own pages, not on the profile.
             ['id' => 'terms_url', 'label' => 'Terms and conditions: link', 'type' => 'url', 'group' => 'policies', 'public' => false, 'page' => false, 'rules' => ['nullable', 'url:http,https', 'max:2048']],
@@ -59,7 +67,7 @@ class OrganisationProfile
 
     public static function groups(): array
     {
-        return ['about' => 'About', 'contact' => 'Contact', 'social' => 'Social links', 'policies' => 'Terms and privacy'];
+        return ['about' => 'About', 'contact' => 'Contact', 'social' => 'Social links', 'look' => 'Public page colour', 'policies' => 'Terms and privacy'];
     }
 
     /** Form schema slug of the profile's edit form. */
@@ -76,6 +84,7 @@ class OrganisationProfile
             'about' => 'Who you are, in a few lines.',
             'contact' => 'How people reach you.',
             'social' => 'Full addresses, starting with https://.',
+            'look' => 'The colour of the band and the buttons on the public page.',
             'policies' => 'What members agree to when they apply. Give a link or write the text; leave both empty to use the platform ones. Change the version when they change.',
         ];
         $fields = [];
@@ -90,7 +99,8 @@ class OrganisationProfile
                     'label' => $field['label'],
                     'type' => $field['type'],
                     'rows' => $field['type'] === 'textarea' ? (in_array($field['id'], ['about', 'terms_text', 'privacy_text'], true) ? 6 : 3) : null,
-                    'placeholder' => $field['type'] === 'url' ? 'https://' : null,
+                    'placeholder' => $field['placeholder'] ?? ($field['type'] === 'url' ? 'https://' : null),
+                    'helperText' => $field['helperText'] ?? null,
                 ], fn ($v) => $v !== null);
             }
         }
@@ -117,9 +127,11 @@ class OrganisationProfile
                         ['id' => 'is_public', 'label' => 'On the public page', 'type' => 'checkbox'],
                     ],
                 ],
-                ['id' => 'section_page', 'type' => 'section', 'label' => 'Logo and public page', 'description' => 'The public page shows the details and the office bearers ticked above, never their contact details.'],
+                ['id' => 'section_page', 'type' => 'section', 'label' => 'Logo, cover and public page', 'description' => 'The public page shows the details and the office bearers ticked above, never their contact details.'],
                 ['id' => 'logo', 'label' => 'Logo', 'type' => 'file', 'accept' => '.jpg,.jpeg,.png,.webp', 'helperText' => 'JPG, PNG or WEBP, up to 2 MB.'],
                 ['id' => 'remove_logo', 'label' => 'Remove the current logo', 'type' => 'checkbox'],
+                ['id' => 'cover', 'label' => 'Cover image', 'type' => 'file', 'accept' => '.jpg,.jpeg,.png,.webp', 'helperText' => 'The wide picture at the top of the public page (e.g. the school building). Landscape, about 1600 × 500; JPG, PNG or WEBP, up to 4 MB. None: a colour band.'],
+                ['id' => 'remove_cover', 'label' => 'Remove the current cover image', 'type' => 'checkbox'],
                 ['id' => 'public_page', 'label' => 'Public page (anyone can see the profile)', 'type' => 'checkbox', 'helperText' => 'Its link is on the profile page, with Copy link.'],
             ],
         ];
@@ -144,6 +156,25 @@ class OrganisationProfile
         ]);
     }
 
+    /**
+     * The public page's two colours: the organisation's page colour and a lighter,
+     * hue-shifted partner for gradients (default indigo → purple).
+     *
+     * @return array{0: string, 1: string}
+     */
+    public static function themeColors(?string $color): array
+    {
+        if (! $color || ! preg_match('/^#[0-9a-fA-F]{6}$/', $color)) {
+            return ['#4f46e5', '#9333ea'];
+        }
+        [$r, $g, $b] = array_map(fn ($i) => hexdec(substr($color, $i, 2)), [1, 3, 5]);
+        // The partner: rotate the channels a little towards purple/pink and lighten.
+        $mix = fn ($c, $to, $t) => (int) round($c + ($to - $c) * $t);
+        $to = sprintf('#%02x%02x%02x', $mix($r, 236, .35), $mix($g, 72, .35), $mix($b, 153, .35));
+
+        return [strtolower($color), $to];
+    }
+
     public static function isPublic(Organisation $organisation): bool
     {
         return $organisation->status === 'active'
@@ -151,7 +182,7 @@ class OrganisationProfile
     }
 
     /** Save the details (blank removes a value), the logo and the public page switch. */
-    public static function save(Organisation $organisation, array $values, ?UploadedFile $logo, bool $removeLogo, bool $publicPage, int $userId): void
+    public static function save(Organisation $organisation, array $values, ?UploadedFile $logo, bool $removeLogo, bool $publicPage, int $userId, ?UploadedFile $cover = null, bool $removeCover = false): void
     {
         foreach (self::fields() as $field) {
             $value = trim((string) ($values[$field['id']] ?? ''));
@@ -166,17 +197,8 @@ class OrganisationProfile
             );
         }
 
-        $oldLogo = $organisation->getMetaValue(self::LOGO);
-        if ($logo || $removeLogo) {
-            if ($oldLogo) {
-                Storage::disk(self::LOGO_DISK)->delete($oldLogo);
-            }
-            $organisation->metas()->where('meta_key', self::LOGO)->delete();
-        }
-        if ($logo) {
-            $path = $logo->store(self::LOGO_DIRECTORY.'/'.$organisation->uid, self::LOGO_DISK);
-            $organisation->metas()->create(['meta_key' => self::LOGO, 'meta_value' => $path, 'status' => 'active', 'created_by' => $userId, 'updated_by' => $userId]);
-        }
+        self::saveImage($organisation, self::LOGO, self::LOGO_DIRECTORY, $logo, $removeLogo, $userId);
+        self::saveImage($organisation, self::COVER, self::COVER_DIRECTORY, $cover, $removeCover, $userId);
 
         $organisation->metas()->updateOrCreate(
             ['meta_key' => self::PUBLIC_PAGE],
@@ -185,6 +207,22 @@ class OrganisationProfile
 
         if (! $organisation->slug) {
             $organisation->forceFill(['slug' => self::uniqueSlug($organisation)])->save();
+        }
+    }
+
+    /** Replace or remove an image (the logo, the cover) kept on the private disk. */
+    private static function saveImage(Organisation $organisation, string $key, string $directory, ?UploadedFile $file, bool $remove, int $userId): void
+    {
+        $old = $organisation->getMetaValue($key);
+        if ($file || $remove) {
+            if ($old) {
+                Storage::disk(self::LOGO_DISK)->delete($old);
+            }
+            $organisation->metas()->where('meta_key', $key)->delete();
+        }
+        if ($file) {
+            $path = $file->store($directory.'/'.$organisation->uid, self::LOGO_DISK);
+            $organisation->metas()->create(['meta_key' => $key, 'meta_value' => $path, 'status' => 'active', 'created_by' => $userId, 'updated_by' => $userId]);
         }
     }
 

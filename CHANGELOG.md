@@ -5,6 +5,14 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follo
 
 ## [Unreleased]
 
+### Changed (the public page)
+- **A modern public page** (`/o/{uid}`): a hero with the logo, name and tagline and the buttons other modules add; *About*; the sections other modules add (events, the donation); *At a glance* (founded, affiliation, registration number), office bearers, *Get in touch* with icons and social buttons; the policies in the footer. Works on phones without sideways scrolling.
+- **Cover image and page colour** (Profile → *Logo, cover and public page*; *Public page colour*): a wide cover at the top (else a band in the page colour), the logo over it, the name and tagline below; the page colour (e.g. `#1d4ed8`) colours the band, buttons and links. Share sits with the buttons (Join, Donate); Terms and Privacy in the Get in touch card. No separate top bar or footer. Facts (Est. 1950, affiliation, registration number) as chips under the name. New route `organisations.cover` (served like the logo).
+- **Share**: the phone's share sheet (WhatsApp…), else *Copy link*; shared links show the name, tagline and logo (Open Graph).
+
+### Added
+- **`PublicPage`** (singleton): other modules add buttons (`action()`, e.g. *Join as member*, *Donate*) and sections (`section()`, e.g. *Events*) to the public page, per viewer; a part that fails is left out (logged), the page still shows. Sections use the page's styles (`.op-card`, `.op-label`, `.op-btn`).
+
 ### Changed
 - **Founded (year)** can't be in the future.
 
