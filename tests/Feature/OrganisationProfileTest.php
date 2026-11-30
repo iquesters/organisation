@@ -117,6 +117,31 @@ class OrganisationProfileTest extends TestCase
         $this->get('/o/ttvians')->assertNotFound();
     }
 
+    public function test_other_modules_add_buttons_and_sections_to_the_public_page(): void
+    {
+        $organisation = $this->makeOrganisation('TTVians');
+        $this->actingAs($this->makeUser('super-admin'))->put("/organisations/{$organisation->uid}/profile", $this->profile());
+        auth()->logout();
+        $page = app(\Iquesters\Organisation\Support\PublicPage::class);
+
+        // A button (shown to this viewer), one returning null (left out), one that fails (left out, the page still works).
+        $page->action('join', fn ($o, $user) => ['label' => $user ? 'You are in' : 'Join us', 'url' => '/join/'.$o->uid, 'icon' => 'fa-user-plus', 'variant' => 'primary', 'note' => 'Sign in to apply.'], 10);
+        $page->action('hidden', fn () => null, 20);
+        $page->action('broken', fn () => throw new \RuntimeException('down'), 30);
+        $page->section('news', fn ($o) => '<section class="op-card">News of '.e($o->name).'</section>', 10);
+        $page->section('broken', fn () => throw new \RuntimeException('down'), 20);
+
+        $this->get("/o/{$organisation->uid}")->assertOk()
+            ->assertSee('Join us')->assertSee('/join/'.$organisation->uid, false)->assertSee('Sign in to apply.')
+            ->assertSee('News of TTVians')
+            ->assertSee('id="share-organisation"', false)
+            ->assertSee('property="og:title"', false);
+        $this->assertCount(1, $page->actionsFor($organisation, null));
+
+        // Signed in: the button follows the viewer.
+        $this->actingAs($this->makeUser())->get("/o/{$organisation->uid}")->assertOk()->assertSee('You are in');
+    }
+
     public function test_the_logo_is_stored_privately_and_served(): void
     {
         $organisation = $this->makeOrganisation('TTVians');
@@ -137,6 +162,36 @@ class OrganisationProfileTest extends TestCase
         $this->actingAs($admin)->put("/organisations/{$organisation->uid}/profile", $this->profile([], ['remove_logo' => '1']));
         Storage::disk(OrganisationProfile::LOGO_DISK)->assertMissing($path);
         $this->assertNull($organisation->getMetaValue(OrganisationProfile::LOGO));
+    }
+
+    public function test_the_cover_image_and_page_colour_dress_the_public_page(): void
+    {
+        $organisation = $this->makeOrganisation('TTVians');
+        $admin = $this->makeUser('super-admin');
+
+        // No cover: a colour band in the default colours.
+        $this->actingAs($admin)->put("/organisations/{$organisation->uid}/profile", $this->profile());
+        auth()->logout();
+        $this->get("/o/{$organisation->uid}")->assertOk()->assertSee('--op-from: #4f46e5', false)->assertDontSee('/cover"', false);
+
+        // A cover and the page colour: on the page, the cover served to anyone (the page is public).
+        $this->actingAs($admin)->put("/organisations/{$organisation->uid}/profile", $this->profile(['theme_color' => '#1D4ED8'], [
+            'cover' => UploadedFile::fake()->image('cover.jpg', 1600, 500),
+        ]))->assertSessionHasNoErrors();
+        $path = $organisation->getMetaValue(OrganisationProfile::COVER);
+        Storage::disk(OrganisationProfile::LOGO_DISK)->assertExists($path);
+        auth()->logout();
+        $this->get("/o/{$organisation->uid}")->assertOk()
+            ->assertSee(route('organisations.cover', $organisation->uid), false)
+            ->assertSee('--op-from: #1d4ed8', false)
+            ->assertDontSee('Page colour'); // a setting, not a detail on the page
+        $this->get("/organisations/{$organisation->uid}/cover")->assertOk();
+
+        // A wrong colour is refused; removing the cover deletes the file.
+        $this->actingAs($admin)->put("/organisations/{$organisation->uid}/profile", $this->profile(['theme_color' => 'blue']))->assertSessionHasErrors('theme_color');
+        $this->actingAs($admin)->put("/organisations/{$organisation->uid}/profile", $this->profile([], ['remove_cover' => '1']));
+        Storage::disk(OrganisationProfile::LOGO_DISK)->assertMissing($path);
+        $this->assertNull($organisation->getMetaValue(OrganisationProfile::COVER));
     }
 
     public function test_slugs_stay_unique(): void

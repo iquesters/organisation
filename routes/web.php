@@ -15,6 +15,8 @@ Route::middleware('web')->group(function () {
         ->name('organisations.public');
     Route::get('organisations/{organisationUid}/logo', [OrganisationProfileController::class, 'logo'])
         ->name('organisations.logo');
+    Route::get('organisations/{organisationUid}/cover', [OrganisationProfileController::class, 'cover'])
+        ->name('organisations.cover');
     // The organisation's own Terms / Privacy policy (public: read before applying).
     Route::get('organisations/{organisationUid}/{kind}', [OrganisationProfileController::class, 'policy'])
         ->where('kind', 'terms|privacy')

@@ -23,6 +23,8 @@ class OrganisationServiceProvider extends BaseServiceProvider
 
         // The organisation the user works in, and its switcher in the header
         // (user-interface shows the services tagged "header-widgets").
+        // What other modules add to the public page (/o/{uid}): buttons and sections.
+        $this->app->singleton(\Iquesters\Organisation\Support\PublicPage::class);
         $this->app->scoped(OrganisationContext::class);
         $this->app->scoped(OrganisationSwitcher::class);
         $this->app->tag([OrganisationSwitcher::class], 'header-widgets');
