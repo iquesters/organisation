@@ -53,8 +53,8 @@ class OrganisationProfile
             ['id' => 'x', 'label' => 'X (Twitter)', 'type' => 'url', 'group' => 'social', 'public' => true, 'rules' => ['nullable', 'url:https', 'max:255']],
             ['id' => 'youtube', 'label' => 'YouTube', 'type' => 'url', 'group' => 'social', 'public' => true, 'rules' => ['nullable', 'url:https', 'max:255']],
             // The public page's colour (the cover band, buttons, links). Not shown as a detail.
-            ['id' => 'theme_color', 'label' => 'Page colour', 'type' => 'text', 'group' => 'look', 'public' => false, 'page' => false, 'placeholder' => 'e.g. #4f46e5',
-                'helperText' => 'A colour code like #1d4ed8 (the main colour of your logo works well). Empty: indigo.', 'rules' => ['nullable', 'regex:/^#[0-9a-fA-F]{6}$/']],
+            ['id' => 'theme_color', 'label' => 'Page colour', 'type' => 'color', 'group' => 'look', 'public' => false, 'page' => false, 'default' => '#4f46e5',
+                'helperText' => 'Pick any colour: the cover band, buttons and links use it (the main colour of your logo works well).', 'rules' => ['nullable', 'regex:/^#[0-9a-fA-F]{6}$/']],
             // The organisation's own Terms / Privacy policy (members agree to them when applying).
             // A link, or the text here; neither: the platform's pages. Shown on their own pages, not on the profile.
             ['id' => 'terms_url', 'label' => 'Terms and conditions: link', 'type' => 'url', 'group' => 'policies', 'public' => false, 'page' => false, 'rules' => ['nullable', 'url:http,https', 'max:2048']],

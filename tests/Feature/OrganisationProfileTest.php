@@ -169,6 +169,11 @@ class OrganisationProfileTest extends TestCase
         $organisation = $this->makeOrganisation('TTVians');
         $admin = $this->makeUser('super-admin');
 
+        // The page colour is a colour picker, showing the default (indigo) until one is chosen.
+        $this->assertSame('color', collect(OrganisationProfile::formSchema()['fields'])->firstWhere('id', 'theme_color')['type']);
+        $this->actingAs($admin)->get("/organisations/{$organisation->uid}/profile/edit")->assertOk()
+            ->assertViewHas('formData', fn ($d) => $d['theme_color'] === '#4f46e5');
+
         // No cover: a colour band in the default colours.
         $this->actingAs($admin)->put("/organisations/{$organisation->uid}/profile", $this->profile());
         auth()->logout();

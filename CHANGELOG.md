@@ -3,7 +3,14 @@
 All notable changes to this package are documented here.
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [SemVer](https://semver.org/).
 
-## [Unreleased]
+## [2.4.0] – 2026-12-01
+
+### Changed
+- **Public page: Terms and Privacy at the end of the page** on every screen size (a footer under everything), no longer in the *Get in touch* card.
+- **Profile: *Page colour* is a colour picker** (like the event form), showing indigo until a colour is chosen. Run `php artisan organisation:seed` to rebuild the profile form.
+- **Public page on phones: a button's note on one line** (e.g. *Sign in or sign up, then fill in the form.*), the full width under the button.
+
+## [2.3.0] – 2026-11-30
 
 ### Changed (the public page)
 - **A modern public page** (`/o/{uid}`): a hero with the logo, name and tagline and the buttons other modules add; *About*; the sections other modules add (events, the donation); *At a glance* (founded, affiliation, registration number), office bearers, *Get in touch* with icons and social buttons; the policies in the footer. Works on phones without sideways scrolling.

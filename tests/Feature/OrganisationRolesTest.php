@@ -207,7 +207,8 @@ class OrganisationRolesTest extends TestCase
             ->assertSee(route('organisations.public', $organisation->uid))
             ->assertSee('Copy link')
             ->assertSee(url("/organisations/{$organisation->uid}/terms"));
-        $this->get("/o/{$organisation->uid}")->assertOk()->assertSee('TTV Alumni: Terms and conditions');
+        // In the footer at the end of the page (every screen size), not in the Get in touch card.
+        $this->get("/o/{$organisation->uid}")->assertOk()->assertSeeInOrder(['</main>', '<footer', 'data-policy-link', 'TTV Alumni: Terms and conditions'], false);
     }
 }
 
