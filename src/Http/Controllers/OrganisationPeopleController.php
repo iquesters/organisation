@@ -255,7 +255,7 @@ class OrganisationPeopleController extends Controller
             'organisation' => $row->organisation?->name,
             'role' => $row->role,
             'role_label' => OrganisationUserRole::label($row->role),
-            'since' => $row->created_at?->format('j M Y'),
+            'since' => (\Iquesters\Foundation\Support\LocalTime::show($row->created_at, 'date') ?: null),
         ];
     }
 }
