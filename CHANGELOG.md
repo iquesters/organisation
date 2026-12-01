@@ -3,6 +3,11 @@
 All notable changes to this package are documented here.
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [SemVer](https://semver.org/).
 
+## [Unreleased]
+
+### Changed
+- **Dates and times shown the way each viewer wants** (their time zone, date format and clock; foundation `LocalTime`): When people joined, on the People list. Needs foundation 2.3. Stored times stay UTC; dates on their own (no time of day) are shown in the person's date format.
+
 ## [2.4.0] – 2026-12-01
 
 ### Changed
