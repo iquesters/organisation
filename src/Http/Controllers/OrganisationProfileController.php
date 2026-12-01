@@ -60,7 +60,10 @@ class OrganisationProfileController extends Controller
         return view('organisation::profile.edit', [
             'organisation' => $organisation,
             // The form's values: the details, the office bearers (repeater rows) and the switches.
-            'formData' => collect(OrganisationProfile::fields())->mapWithKeys(fn ($f) => [$f['id'] => $values[$f['id']] ?? ''])->all() + [
+            'formData' => [
+                // The colour picker always has a colour: none chosen yet → the page's default (indigo).
+                'theme_color' => OrganisationProfile::themeColors($values['theme_color'] ?? null)[0],
+            ] + collect(OrganisationProfile::fields())->mapWithKeys(fn ($f) => [$f['id'] => $values[$f['id']] ?? ''])->all() + [
                 'office_bearers' => $organisation->officeBearers()->get()->map->only(['id', 'title', 'name', 'email', 'phone', 'is_public'])->all(),
                 'public_page' => ($values[OrganisationProfile::PUBLIC_PAGE] ?? '0') === '1',
                 'remove_logo' => false,

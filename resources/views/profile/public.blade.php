@@ -89,7 +89,12 @@
             .op-logo { width: 6rem; height: 6rem; border-radius: 1.4rem; }
             .op-actions .op-btn { width: 100%; }
             .op-actions > div { flex: 1 1 100%; }
+            /* Full-width buttons: the note under them on one line, not squeezed to the desktop width. */
+            .op-action-note { max-width: none; }
         }
+        .op-footer { border-top: 1px solid var(--op-line); }
+        .op-footer a { color: var(--op-muted); }
+        .op-footer a:hover { color: var(--op-from); }
     </style>
 </head>
 <body>
@@ -160,7 +165,7 @@
 
         <aside class="col-12 col-lg-4 d-grid gap-4 align-content-start">
 
-            @if ($contact->isNotEmpty() || $social->isNotEmpty() || ! empty($policyLinks))
+            @if ($contact->isNotEmpty() || $social->isNotEmpty())
                 <section id="contact" class="op-card p-3 p-md-4 d-grid gap-3">
                     <div class="op-label">Get in touch</div>
                     @foreach ($contact as $field)
@@ -174,14 +179,6 @@
                         <div class="op-social d-flex flex-wrap gap-2">
                             @foreach ($social as $field)
                                 <a href="{{ $value($field['id']) }}" target="_blank" rel="noopener nofollow" aria-label="{{ $field['label'] }}" title="{{ $field['label'] }}"><i class="fab {{ $socialIcons[$field['id']] ?? 'fa-link' }}"></i></a>
-                            @endforeach
-                        </div>
-                    @endif
-                    {{-- What members agree to (read before joining). --}}
-                    @if (! empty($policyLinks))
-                        <div class="small border-top pt-3 d-grid gap-1">
-                            @foreach ($policyLinks as $link)
-                                <a href="{{ $link['url'] }}" class="text-muted text-decoration-none"><i class="fas fa-file-lines me-1"></i>{{ $link['label'] }}</a>
                             @endforeach
                         </div>
                     @endif
@@ -204,6 +201,17 @@
         </aside>
     </div>
 </main>
+
+{{-- What members agree to (read before joining): at the very end of the page, on every screen size. --}}
+@if (! empty($policyLinks))
+    <footer class="container pb-4" style="max-width: 1120px;">
+        <div class="op-footer small pt-3 d-flex flex-wrap justify-content-center gap-2 gap-md-4 text-center">
+            @foreach ($policyLinks as $link)
+                <a href="{{ $link['url'] }}" class="text-decoration-none" data-policy-link><i class="fas fa-file-lines me-1"></i>{{ $link['label'] }}</a>
+            @endforeach
+        </div>
+    </footer>
+@endif
 
 <script>
     (function () {
