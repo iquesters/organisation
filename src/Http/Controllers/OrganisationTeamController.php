@@ -63,7 +63,21 @@ class OrganisationTeamController extends Controller
         $offset = max(0, (int) $request->query('offset', 0));
         $length = min(100, max(1, (int) $request->query('length', 25)));
         $total = (clone $query)->count();
-        $rows = $query->orderBy('name')->skip($offset)->take($length)->get()->map(fn (Team $t) => $this->row($t))->all();
+        // The table's column → what it sorts by; ?sort=status_label,name sorts by several (Shift-click).
+        $sorts = [
+            'name' => 'teams.name',
+            'people' => 'users_count',
+            'status_label' => 'teams.status',
+        ];
+        $sorted = false;
+        foreach (array_filter(explode(',', (string) $request->query('sort', ''))) as $sort) {
+            if ($column = $sorts[ltrim($sort, '-')] ?? null) {
+                $query->orderBy($column, str_starts_with($sort, '-') ? 'desc' : 'asc');
+                $sorted = true;
+            }
+        }
+        $sorted || $query->orderBy('teams.name');
+        $rows = $query->orderBy('teams.id')->skip($offset)->take($length)->get()->map(fn (Team $t) => $this->row($t))->all();
 
         return ApiResponse::success($rows, 'OK', 200, ['pagination' => ['total' => $total, 'offset' => $offset, 'length' => $length]]);
     }

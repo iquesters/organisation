@@ -5,6 +5,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follo
 
 ## [Unreleased]
 
+### Fixed
+- **Every column header sorts**, by what the column shows (a status by its status, an amount by the amount, a date by the date), not only a few; **Shift-click sorts by several columns** (`?sort=status_label,-created_at`). Columns worked out per row (Your role; a team's Organisation) no longer show a sort arrow that did nothing. People and Teams ignored the header click before.
+
+## [2.5.0] – 2026-12-01
+
 ### Changed
 - **Dates and times shown the way each viewer wants** (their time zone, date format and clock; foundation `LocalTime`): When people joined, on the People list. Needs foundation 2.3. Stored times stay UTC; dates on their own (no time of day) are shown in the person's date format.
 
