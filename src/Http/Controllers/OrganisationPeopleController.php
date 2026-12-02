@@ -87,7 +87,25 @@ class OrganisationPeopleController extends Controller
         $offset = max(0, (int) $request->query('offset', 0));
         $length = min(100, max(1, (int) $request->query('length', 25)));
         $total = (clone $query)->count();
-        $rows = $query->orderByDesc('role')->orderBy('id')->skip($offset)->take($length)->get()->map(fn ($r) => $this->row($r, $request))->all();
+        // The table's column → what it sorts by; ?sort=role_label,name sorts by several (Shift-click).
+        $users = (new (UserModel::name()))->getTable();
+        $user = fn (string $column) => DB::table($users)->select($column)->whereColumn("{$users}.id", 'organisation_user_roles.user_id');
+        $sorts = [
+            'name' => $user('name'),
+            'email' => $user('email'),
+            'organisation' => Organisation::query()->select('name')->whereColumn('organisations.id', 'organisation_user_roles.organisation_id'),
+            'role_label' => 'organisation_user_roles.role',
+            'since' => 'organisation_user_roles.created_at',
+        ];
+        $sorted = false;
+        foreach (array_filter(explode(',', (string) $request->query('sort', ''))) as $sort) {
+            if ($column = $sorts[ltrim($sort, '-')] ?? null) {
+                $query->orderBy($column, str_starts_with($sort, '-') ? 'desc' : 'asc');
+                $sorted = true;
+            }
+        }
+        $sorted || $query->orderByDesc('organisation_user_roles.role');
+        $rows = $query->orderBy('organisation_user_roles.id')->skip($offset)->take($length)->get()->map(fn ($r) => $this->row($r, $request))->all();
 
         return ApiResponse::success($rows, 'OK', 200, ['pagination' => ['total' => $total, 'offset' => $offset, 'length' => $length]]);
     }

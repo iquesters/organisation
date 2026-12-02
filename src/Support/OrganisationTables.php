@@ -37,7 +37,7 @@ class OrganisationTables
             'dt-options' => [
                 'columns' => [
                     ['data' => 'name', 'title' => 'Organisation', 'visible' => true, 'link' => true, 'form-schema-uid' => OrganisationForms::DETAILS],
-                    ['data' => 'my_role', 'title' => 'Your role', 'visible' => true],
+                    ['data' => 'my_role', 'title' => 'Your role', 'visible' => true, 'orderable' => false],
                     ['data' => 'people', 'title' => 'People', 'visible' => true],
                     ['data' => 'status_label', 'title' => 'Status', 'visible' => true],
                 ],
@@ -85,7 +85,7 @@ class OrganisationTables
             'dt-options' => [
                 'columns' => [
                     ['data' => 'name', 'title' => 'Team', 'visible' => true, 'link' => true, 'form-schema-uid' => OrganisationForms::TEAM],
-                    ['data' => 'organisation', 'title' => 'Organisation', 'visible' => true],
+                    ['data' => 'organisation', 'title' => 'Organisation', 'visible' => true, 'orderable' => false],
                     ['data' => 'people', 'title' => 'People', 'visible' => true],
                     ['data' => 'status_label', 'title' => 'Status', 'visible' => true],
                 ],

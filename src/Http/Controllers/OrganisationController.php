@@ -85,11 +85,21 @@ class OrganisationController extends Controller
         $offset = max(0, (int) $request->query('offset', 0));
         $length = min(100, max(1, (int) $request->query('length', 25)));
         $total = (clone $query)->count();
-        $sort = (string) $request->query('sort', '');
-        $column = ltrim($sort, '-');
-        in_array($column, ['name', 'status', 'created_at'], true)
-            ? $query->orderBy($column, str_starts_with($sort, '-') ? 'desc' : 'asc')
-            : $query->orderBy('name');
+        // The table's column → what it sorts by; ?sort=status_label,name sorts by several (Shift-click).
+        $sorts = [
+            'name' => 'organisations.name',
+            'people' => 'people_count',
+            'status_label' => 'organisations.status', 'status' => 'organisations.status',
+            'created_at' => 'organisations.created_at',
+        ];
+        $sorted = false;
+        foreach (array_filter(explode(',', (string) $request->query('sort', ''))) as $sort) {
+            if ($column = $sorts[ltrim($sort, '-')] ?? null) {
+                $query->orderBy($column, str_starts_with($sort, '-') ? 'desc' : 'asc');
+                $sorted = true;
+            }
+        }
+        $sorted ? $query->orderBy('organisations.id') : $query->orderBy('organisations.name');
 
         $rows = $query->skip($offset)->take($length)->get()->map(fn (Organisation $o) => $this->row($o, $request))->all();
 
