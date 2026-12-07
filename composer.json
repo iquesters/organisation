@@ -82,6 +82,14 @@
       "providers": [
         "Iquesters\\Organisation\\OrganisationServiceProvider"
       ]
+    },
+    "platform": {
+      "api": {
+        "prefix": "organisation",
+        "versions": {
+          "v1": "routes/api.v1.php"
+        }
+      }
     }
   }
 }

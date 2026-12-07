@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use Iquesters\Organisation\Http\Controllers\ExploreCommunityController;
 use Iquesters\Organisation\Http\Controllers\OrganisationContextController;
 use Iquesters\Organisation\Http\Controllers\OrganisationController;
 use Iquesters\Organisation\Http\Controllers\OrganisationPeopleController;
@@ -8,6 +9,8 @@ use Iquesters\Organisation\Http\Controllers\OrganisationProfileController;
 use Iquesters\Organisation\Http\Controllers\OrganisationTeamController;
 
 Route::middleware('web')->group(function () {
+    // The public list of communities (organisations that chose to be listed); no sign-in.
+    Route::get('explore/communities', [ExploreCommunityController::class, 'index'])->name('organisations.explore');
     // Public page of an organisation (only when its admins switched it on): /o/{uid}.
     // An old address by name (/o/{slug}) redirects to it.
     Route::get('o/{key}', [OrganisationProfileController::class, 'publicShow'])

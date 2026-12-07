@@ -5,6 +5,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follo
 
 ## [Unreleased]
 
+### Added
+- **A public list of communities**: `/explore/communities` (no sign-in) and `GET /api/organisation/v1/public/organisations` (`?q=`, `page`, `per_page`) plus `.../organisations/{uid}`, for the website and the apps. A custom page, not the generic table: cards with the colour band or cover, the logo, the tagline, place and founding year; search, "Load more", the first page in the HTML for search engines and shared links. Signed in (session or an app's Bearer token), cards say "You're a member". Who is in it: `Support\PublicOrganisations`. The module now declares its API in composer.json (`extra.platform.api`, prefix `organisation`).
+- **"Show in the public list of communities"** on the organisation profile (shown when the public page is on). **Off by default**: no organisation appears in the list after updating until its admins turn it on; turning the public page off takes it out of the list too. Stored as the `listed_publicly` profile meta; `OrganisationProfile::isListed()` / `setListed()`.
+- When the event module's `/explore/events` is installed, the two lists link to each other (Events | Communities).
+
 ### Fixed
 - **Every column header sorts**, by what the column shows (a status by its status, an amount by the amount, a date by the date), not only a few; **Shift-click sorts by several columns** (`?sort=status_label,-created_at`). Columns worked out per row (Your role; a team's Organisation) no longer show a sort arrow that did nothing. People and Teams ignored the header click before.
 
