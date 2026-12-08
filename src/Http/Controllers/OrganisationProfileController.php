@@ -2,6 +2,7 @@
 
 namespace Iquesters\Organisation\Http\Controllers;
 
+use Iquesters\Foundation\Support\PublicSite;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -39,7 +40,7 @@ class OrganisationProfileController extends Controller
             'canEdit' => OrganisationAccess::canAdminister($request->user(), $organisation),
             'isPublic' => OrganisationProfile::isPublic($organisation),
             // The public page's full address (copy link), and the Terms / Privacy links.
-            'publicUrl' => route('organisations.public', $organisation->uid),
+            'publicUrl' => PublicSite::route('organisations.public', $organisation->uid),
             'policies' => collect(OrganisationPolicies::KINDS)->map(fn ($meta, $kind) => [
                 'label' => $meta['label'],
                 'url' => ($url = OrganisationPolicies::url($organisation, $kind)) ? url($url) : null,

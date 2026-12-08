@@ -23,6 +23,8 @@ class OrganisationForms
 
     public const TEAM = 'organisation-team-details';
 
+    public const START = 'organisation-start-hosting';
+
     public static function syncAll(): void
     {
         self::upsert(self::DETAILS, 'Organisation', self::details());
@@ -30,6 +32,7 @@ class OrganisationForms
         self::upsert(self::PERSON_ROLE, 'Role in the organisation', self::personRole());
         self::upsert(self::PERSON_REMOVE, 'Remove from the organisation', self::personRemove());
         self::upsert(self::TEAM, 'Team', self::team());
+        self::upsert(self::START, 'Start hosting', self::start());
     }
 
     public static function roleOptions(): array
@@ -55,6 +58,25 @@ class OrganisationForms
                     ['value' => 'inactive', 'label' => 'Inactive (hidden from members)'],
                 ]],
                 ['id' => 'description', 'label' => 'Description', 'type' => 'textarea', 'rows' => 3, 'maxLength' => 2000],
+            ],
+        ];
+    }
+
+    /** Start hosting (/start): just me or a community, and the page's name. */
+    public static function start(): array
+    {
+        return [
+            'defaultFieldSize' => 12,
+            'submitButtonLabel' => 'Start hosting',
+            'modes' => ['create' => ['endpoint' => '/start', 'method' => 'POST']],
+            'fields' => [
+                ['id' => 'host_type', 'label' => "Who's hosting?", 'type' => 'radio', 'display' => 'buttons', 'required' => true, 'options' => [
+                    ['value' => 'personal', 'label' => 'Just me'],
+                    ['value' => 'community', 'label' => 'A community'],
+                ]],
+                ['id' => 'name', 'label' => 'Name of your page', 'type' => 'text', 'required' => true, 'maxLength' => 120,
+                    'placeholder' => 'e.g. Riverside Alumni Club',
+                    'helperText' => 'Shown on your page and your events. Just you: your own name is fine. You can change it later.'],
             ],
         ];
     }

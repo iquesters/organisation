@@ -2,6 +2,7 @@
 
 namespace Iquesters\Organisation\Support;
 
+use Iquesters\Foundation\Support\PublicSite;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
@@ -83,7 +84,7 @@ class PublicOrganisations
             'cover_url' => ! empty($values[OrganisationProfile::COVER]) ? route('organisations.cover', $organisation->uid) : null,
             'colors' => ['from' => $from, 'to' => $to],
             'member' => in_array((int) $organisation->id, $memberOf, true),
-            'url' => route('organisations.public', $organisation->uid),
+            'url' => PublicSite::route('organisations.public', $organisation->uid),
         ];
     }
 }

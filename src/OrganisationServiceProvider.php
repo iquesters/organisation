@@ -2,9 +2,11 @@
 
 namespace Iquesters\Organisation;
 
+use Iquesters\Foundation\Security\HostAccess;
 use Iquesters\Foundation\Support\UserModelPatcher;
 use Iquesters\Foundation\System\Providers\BaseServiceProvider;
 use Iquesters\Organisation\Support\OrganisationContext;
+use Iquesters\Organisation\Support\OrganisationRoles;
 use Iquesters\Organisation\Support\OrganisationScopeResolver;
 use Iquesters\Organisation\Support\OrganisationSwitcher;
 use Iquesters\Organisation\Traits\HasOrganisations;
@@ -33,6 +35,11 @@ class OrganisationServiceProvider extends BaseServiceProvider
     public function boot(): void
     {
         parent::boot();
+
+        // Who is a host (foundation's hosts-only site): an org-admin of an active organisation.
+        if (class_exists(HostAccess::class)) {
+            HostAccess::resolveUsing(fn ($user) => OrganisationRoles::adminOrganisationIds($user) !== []);
+        }
 
         // composer install/update: add HasOrganisations to the app's user model (idempotent).
         $this->onPackageDiscover(function () {

@@ -2,6 +2,7 @@
 
 use Illuminate\Support\Facades\Route;
 use Iquesters\Organisation\Http\Controllers\ExploreCommunityController;
+use Iquesters\Organisation\Http\Controllers\HostStartController;
 use Iquesters\Organisation\Http\Controllers\OrganisationContextController;
 use Iquesters\Organisation\Http\Controllers\OrganisationController;
 use Iquesters\Organisation\Http\Controllers\OrganisationPeopleController;
@@ -10,11 +11,13 @@ use Iquesters\Organisation\Http\Controllers\OrganisationTeamController;
 
 Route::middleware('web')->group(function () {
     // The public list of communities (organisations that chose to be listed); no sign-in.
-    Route::get('explore/communities', [ExploreCommunityController::class, 'index'])->name('organisations.explore');
+    // Attendee pages: off with the organisation setting public_pages (then they go to the public site).
+    Route::get('explore/communities', [ExploreCommunityController::class, 'index'])->middleware('public.pages:organisation')->name('organisations.explore');
     // Public page of an organisation (only when its admins switched it on): /o/{uid}.
     // An old address by name (/o/{slug}) redirects to it.
     Route::get('o/{key}', [OrganisationProfileController::class, 'publicShow'])
         ->where('key', '[A-Za-z0-9-]+')
+        ->middleware('public.pages:organisation')
         ->name('organisations.public');
     Route::get('organisations/{organisationUid}/logo', [OrganisationProfileController::class, 'logo'])
         ->name('organisations.logo');
@@ -27,6 +30,10 @@ Route::middleware('web')->group(function () {
 
     Route::middleware(['auth'])->group(function () {
         $ulid = '[0-9A-Za-z]{26}';
+
+        // Start hosting: create your page (just you, or a community) and become its admin (setting self_start).
+        Route::get('start', [HostStartController::class, 'show'])->name('host.start');
+        Route::post('start', [HostStartController::class, 'store'])->middleware('throttle:10,1')->name('host.start.store');
 
         // The organisation the user works in (header switcher), and "My organisation".
         Route::post('organisations/context', [OrganisationContextController::class, 'update'])->name('organisations.context.update');
