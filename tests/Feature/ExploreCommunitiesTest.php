@@ -86,8 +86,23 @@ class ExploreCommunitiesTest extends TestCase
         $this->getJson(self::API.'/'.$listed->uid)->assertOk()
             ->assertJsonPath('response_schema.data.name', 'Lakeside Runners')
             ->assertJsonPath('response_schema.data.details.about', 'We run.')
-            ->assertJsonPath('response_schema.data.details.email', 'hi@runners.test');
+            ->assertJsonPath('response_schema.data.details.email', 'hi@runners.test')
+            ->assertJsonPath('response_schema.data.actions', []);
         $this->getJson(self::API.'/'.$quiet->uid)->assertNotFound();
+    }
+
+    public function test_one_organisation_gives_the_buttons_its_public_page_shows(): void
+    {
+        $listed = $this->organisation('Lakeside Runners', true, true);
+        app(\Iquesters\Organisation\Support\PublicPage::class)->action('donate', fn ($o, $user) => [
+            'label' => 'Donate', 'url' => 'https://example.test/donate/'.$o->uid, 'icon' => 'fa-heart', 'note' => $user ? null : 'Sign in to give.',
+        ], 30);
+
+        $this->getJson(self::API.'/'.$listed->uid)->assertOk()
+            ->assertJsonPath('response_schema.data.actions.0.key', 'donate')
+            ->assertJsonPath('response_schema.data.actions.0.variant', 'outline')
+            ->assertJsonPath('response_schema.data.actions.0.note', 'Sign in to give.')
+            ->assertJsonMissingPath('response_schema.data.actions.0.icon');
     }
 
     public function test_the_admins_choose_to_be_listed_and_only_with_the_public_page_on(): void

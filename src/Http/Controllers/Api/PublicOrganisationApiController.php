@@ -11,6 +11,7 @@ use Iquesters\Organisation\Support\OrganisationAccess;
 use Iquesters\Organisation\Support\OrganisationPolicies;
 use Iquesters\Organisation\Support\OrganisationProfile;
 use Iquesters\Organisation\Support\PublicOrganisations;
+use Iquesters\Organisation\Support\PublicPage;
 
 /**
  * The public list of communities, for the website's list page and the apps:
@@ -47,6 +48,9 @@ class PublicOrganisationApiController extends Controller
             'details' => $public->mapWithKeys(fn ($id) => [$id => ($v = trim((string) ($values[$id] ?? ''))) !== '' ? $v : null])->filter()->all(),
             'office_bearers' => $organisation->officeBearers()->where('is_public', true)->get(['title', 'name'])->map->only(['title', 'name'])->values()->all(),
             'policies' => OrganisationPolicies::links($organisation),
+            // The buttons its public page shows this viewer (other modules add them: Join as member,
+            // Donate…): key, label, url, variant, note. An app may draw its own screen for a key it knows.
+            'actions' => array_map(fn ($a) => array_diff_key($a, ['icon' => 1]), app(PublicPage::class)->actionsFor($organisation, $this->viewer($request))),
         ], 'Organisation.');
     }
 
