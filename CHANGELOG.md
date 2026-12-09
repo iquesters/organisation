@@ -5,6 +5,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follo
 
 ## [Unreleased]
 
+### Changed
+- **Organisation, team and role uids are UUIDv7.** New rows get a UUIDv7 (`Uid::make()`, needs foundation with `Support\Uid`). The migration `2026_12_09_000002_…_uids_to_uuid7` converts the rows there are: each old ULID becomes its UUIDv7 by a fixed rule (the same 128 bits with the version and variant set, so the time order is kept) and is kept in a new `legacy_uid` column; `uid` becomes 36 characters wide. Nothing is deleted and it can run again. Old links and API calls with ULIDs keep working: the routes take both (`Uid::PATTERN`) and foundation's `ConvertLegacyUids` sends a page to its new address (301) or converts the call in place.
+
 ### Added
 - **Start hosting** (`/start`, route `host.start`, form schema `organisation-start-hosting`; setting `self_start`, off by default): a signed-in person chooses *Just me* or *A community*, names the page, and becomes its admin (organisation meta `host_type`: personal | community), then goes on to Manage events. Up to 10 pages per person; not public until its admin turns the page on.
 - **Setting `public_pages`** (on by default): off, `/o/{uid}` and `/explore/communities` go to the public site (foundation `public_site_url`) at the same path. Pictures, Terms / Privacy and the API stay on. Links to the public page (admin pages, API) point to the public site.

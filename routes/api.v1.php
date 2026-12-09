@@ -15,10 +15,11 @@
 
 use Illuminate\Support\Facades\Route;
 use Iquesters\Organisation\Http\Controllers\Api\PublicOrganisationApiController;
+use Iquesters\Foundation\Support\Uid;
 
 Route::prefix('public')->name('public.')
     ->middleware('throttle:60,1')
     ->group(function () {
         Route::get('organisations', [PublicOrganisationApiController::class, 'index'])->name('organisations.index');
-        Route::get('organisations/{uid}', [PublicOrganisationApiController::class, 'show'])->where('uid', '[0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{26}')->name('organisations.show');
+        Route::get('organisations/{uid}', [PublicOrganisationApiController::class, 'show'])->where('uid', Uid::PATTERN)->name('organisations.show');
     });

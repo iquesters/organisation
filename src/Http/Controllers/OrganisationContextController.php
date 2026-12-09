@@ -15,7 +15,7 @@ class OrganisationContextController extends Controller
 
     public function update(Request $request): RedirectResponse
     {
-        $validated = $request->validate(['organisation_uid' => ['required', 'string', 'max:26']]);
+        $validated = $request->validate(['organisation_uid' => ['required', 'string', 'max:36']]);
 
         if (! $this->context->set($request->user(), $validated['organisation_uid'])) {
             return back()->with('error', "You can't work in that organisation.");

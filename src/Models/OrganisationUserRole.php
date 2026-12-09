@@ -4,8 +4,8 @@ namespace Iquesters\Organisation\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Support\Str;
 use Iquesters\Foundation\Support\UserModel;
+use Iquesters\Foundation\Support\Uid;
 
 /** A user's role in one organisation: member or org-admin. */
 class OrganisationUserRole extends Model
@@ -23,7 +23,7 @@ class OrganisationUserRole extends Model
     protected static function booted(): void
     {
         static::creating(function (self $row) {
-            $row->uid ??= (string) Str::ulid();
+            $row->uid ??= Uid::make();
             $row->status ??= 'active';
         });
     }

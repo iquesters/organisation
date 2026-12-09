@@ -11,7 +11,7 @@ return new class extends Migration
     {
         Schema::table('users', function (Blueprint $t) {
             $t->string('status')->default('active');
-            $t->string('uid', 26)->nullable()->unique();
+            $t->string('uid', 36)->nullable()->unique();
         });
     }
 

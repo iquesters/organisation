@@ -8,7 +8,6 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 use Illuminate\View\View;
 use Iquesters\Foundation\System\Http\ApiResponse;
 use Iquesters\Foundation\System\Traits\Loggable;
@@ -17,6 +16,7 @@ use Iquesters\Organisation\Models\OrganisationUserRole;
 use Iquesters\Organisation\Support\OrganisationAccess;
 use Iquesters\Organisation\Support\OrganisationForms;
 use Iquesters\Organisation\Support\OrganisationRoles;
+use Iquesters\Foundation\Support\Uid;
 
 /**
  * Organisations: the generic table (organisation-table, rows from data()) and
@@ -129,7 +129,7 @@ class OrganisationController extends Controller
     public function store(Request $request): JsonResponse
     {
         $organisation = Organisation::create($this->validated($request) + [
-            'uid' => (string) Str::ulid(),
+            'uid' => Uid::make(),
             'created_by' => $request->user()->id,
             'updated_by' => $request->user()->id,
         ]);

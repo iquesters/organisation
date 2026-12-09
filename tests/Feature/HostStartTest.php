@@ -10,6 +10,7 @@ use Iquesters\Organisation\Models\OrganisationUserRole;
 use Iquesters\Organisation\Support\OrganisationProfile;
 use Iquesters\Organisation\Support\OrganisationRoles;
 use Iquesters\Organisation\Tests\TestCase;
+use Iquesters\Foundation\Support\Uid;
 
 /**
  * Start hosting (/start, setting self_start), who counts as a host, and the
@@ -64,7 +65,7 @@ class HostStartTest extends TestCase
             ->assertUnprocessable()->assertJsonValidationErrors(['host_type', 'name']);
 
         for ($i = 0; $i < 10; $i++) {
-            Organisation::create(['uid' => (string) \Illuminate\Support\Str::ulid(), 'name' => "Page {$i}", 'description' => '', 'status' => 'active', 'created_by' => $person->id]);
+            Organisation::create(['uid' => Uid::make(), 'name' => "Page {$i}", 'description' => '', 'status' => 'active', 'created_by' => $person->id]);
         }
         $this->actingAs($person)->postJson('/start', ['host_type' => 'personal', 'name' => 'One more'])
             ->assertUnprocessable()->assertJsonValidationErrors(['name']);

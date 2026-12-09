@@ -4,8 +4,8 @@ namespace Iquesters\Organisation\Support;
 
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
-use Illuminate\Support\Str;
 use Iquesters\Organisation\Models\OrganisationUserRole;
+use Iquesters\Foundation\Support\Uid;
 
 /**
  * The organisation module's form schemas (user-interface form engine). The
@@ -165,7 +165,7 @@ class OrganisationForms
 
         $existing = DB::table('form_schemas')->where('slug', $slug)->first(['uid', 'created_at']);
         DB::table('form_schemas')->updateOrInsert(['slug' => $slug], [
-            'uid' => $existing->uid ?? (string) Str::ulid(),
+            'uid' => $existing->uid ?? Uid::make(),
             'name' => $name,
             'description' => $name.' (organisation:seed rebuilds it)',
             'schema' => json_encode($schema, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),

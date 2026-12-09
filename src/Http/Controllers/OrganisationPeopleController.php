@@ -20,6 +20,7 @@ use Iquesters\Organisation\Support\OrganisationAccess;
 use Iquesters\Organisation\Support\OrganisationForms;
 use Iquesters\Organisation\Support\OrganisationRoles;
 use Spatie\Permission\Models\Role;
+use Iquesters\Foundation\Support\Uid;
 
 /**
  * The people of an organisation and their role there (member / org-admin):
@@ -158,7 +159,7 @@ class OrganisationPeopleController extends Controller
             'organisation_id' => ['required', 'integer', Rule::in(OrganisationAccess::adminOrganisationIds($request->user()))],
             'role' => ['required', Rule::in(OrganisationUserRole::ROLES)],
             // An existing account (super-admins choose it), or an email.
-            'user_uid' => ['nullable', 'string', 'max:26'],
+            'user_uid' => ['nullable', 'string', 'max:36'],
             'email' => ['required_without:user_uid', 'nullable', 'email', 'max:255'],
             'name' => ['nullable', 'string', 'max:255'],
         ], [
@@ -183,7 +184,7 @@ class OrganisationPeopleController extends Controller
                 ], 422);
             }
             $user = UserModel::query()->create([
-                'uid' => (string) Str::ulid(),
+                'uid' => Uid::make(),
                 'name' => trim($data['name']),
                 'email' => $email,
                 'status' => 'active',

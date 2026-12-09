@@ -8,6 +8,7 @@ use Iquesters\Organisation\Http\Controllers\OrganisationController;
 use Iquesters\Organisation\Http\Controllers\OrganisationPeopleController;
 use Iquesters\Organisation\Http\Controllers\OrganisationProfileController;
 use Iquesters\Organisation\Http\Controllers\OrganisationTeamController;
+use Iquesters\Foundation\Support\Uid;
 
 Route::middleware('web')->group(function () {
     // The public list of communities (organisations that chose to be listed); no sign-in.
@@ -29,7 +30,7 @@ Route::middleware('web')->group(function () {
         ->name('organisations.policy');
 
     Route::middleware(['auth'])->group(function () {
-        $ulid = '[0-9A-Za-z]{26}';
+        $ulid = Uid::PATTERN;
 
         // Start hosting: create your page (just you, or a community) and become its admin (setting self_start).
         Route::get('start', [HostStartController::class, 'show'])->name('host.start');

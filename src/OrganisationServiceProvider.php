@@ -36,6 +36,9 @@ class OrganisationServiceProvider extends BaseServiceProvider
     {
         parent::boot();
 
+        // Uids are UUIDv7 now (foundation Support\Uid): old links with their ULIDs still work.
+        \Iquesters\Foundation\Support\Uid::acceptLegacyFor('Iquesters\\Organisation\\Http\\Controllers');
+
         // Who is a host (foundation's hosts-only site): an org-admin of an active organisation.
         if (class_exists(HostAccess::class)) {
             HostAccess::resolveUsing(fn ($user) => OrganisationRoles::adminOrganisationIds($user) !== []);

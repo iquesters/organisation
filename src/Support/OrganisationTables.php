@@ -4,10 +4,10 @@ namespace Iquesters\Organisation\Support;
 
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
-use Illuminate\Support\Str;
 use Iquesters\Organisation\Http\Controllers\OrganisationController;
 use Iquesters\Organisation\Http\Controllers\OrganisationPeopleController;
 use Iquesters\Organisation\Http\Controllers\OrganisationTeamController;
+use Iquesters\Foundation\Support\Uid;
 
 /**
  * The organisation module's lists, all on the generic table with rows from the
@@ -109,7 +109,7 @@ class OrganisationTables
         }
 
         DB::table('table_schemas')->updateOrInsert(['slug' => $slug], [
-            'uid' => $existing->uid ?? (string) Str::ulid(),
+            'uid' => $existing->uid ?? Uid::make(),
             'name' => $name,
             'description' => $description,
             'schema' => json_encode($schema, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),

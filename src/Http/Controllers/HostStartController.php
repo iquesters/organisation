@@ -8,7 +8,6 @@ use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
-use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
@@ -22,6 +21,7 @@ use Iquesters\Organisation\Models\Organisation;
 use Iquesters\Organisation\Models\OrganisationUserRole;
 use Iquesters\Organisation\Support\OrganisationForms;
 use Iquesters\Organisation\Support\OrganisationRoles;
+use Iquesters\Foundation\Support\Uid;
 
 /**
  * Start hosting (/start, OrganisationConf self_start): a signed-in person
@@ -77,7 +77,7 @@ class HostStartController extends Controller
 
         $organisation = DB::transaction(function () use ($data, $user) {
             $organisation = Organisation::create([
-                'uid' => (string) Str::ulid(),
+                'uid' => Uid::make(),
                 'name' => trim($data['name']),
                 'description' => '',
                 'status' => 'active',
