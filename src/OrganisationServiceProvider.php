@@ -39,6 +39,9 @@ class OrganisationServiceProvider extends BaseServiceProvider
         // Uids are UUIDv7 now (foundation Support\Uid): old links with their ULIDs still work.
         \Iquesters\Foundation\Support\Uid::acceptLegacyFor('Iquesters\\Organisation\\Http\\Controllers');
 
+        // Deleting or merging accounts (foundation AccountLifecycle): the only admin waits, roles end or move.
+        \Iquesters\Organisation\Support\AccountData::register();
+
         // Who is a host (foundation's hosts-only site): an org-admin of an active organisation.
         if (class_exists(HostAccess::class)) {
             HostAccess::resolveUsing(fn ($user) => OrganisationRoles::adminOrganisationIds($user) !== []);
