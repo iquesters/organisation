@@ -2,6 +2,7 @@
 
 namespace Iquesters\Organisation\Http\Controllers;
 
+use Iquesters\Foundation\Support\PublicSite;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -39,7 +40,7 @@ class OrganisationProfileController extends Controller
             'canEdit' => OrganisationAccess::canAdminister($request->user(), $organisation),
             'isPublic' => OrganisationProfile::isPublic($organisation),
             // The public page's full address (copy link), and the Terms / Privacy links.
-            'publicUrl' => route('organisations.public', $organisation->uid),
+            'publicUrl' => PublicSite::route('organisations.public', $organisation->uid),
             'policies' => collect(OrganisationPolicies::KINDS)->map(fn ($meta, $kind) => [
                 'label' => $meta['label'],
                 'url' => ($url = OrganisationPolicies::url($organisation, $kind)) ? url($url) : null,
@@ -66,6 +67,7 @@ class OrganisationProfileController extends Controller
             ] + collect(OrganisationProfile::fields())->mapWithKeys(fn ($f) => [$f['id'] => $values[$f['id']] ?? ''])->all() + [
                 'office_bearers' => $organisation->officeBearers()->get()->map->only(['id', 'title', 'name', 'email', 'phone', 'is_public'])->all(),
                 'public_page' => ($values[OrganisationProfile::PUBLIC_PAGE] ?? '0') === '1',
+                'listed' => ($values[OrganisationProfile::LISTED] ?? '0') === '1',
                 'remove_logo' => false,
                 'remove_cover' => false,
             ],
@@ -84,6 +86,7 @@ class OrganisationProfileController extends Controller
             'cover' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
             'remove_cover' => ['nullable', 'boolean'],
             'public_page' => ['nullable', 'boolean'],
+            'listed' => ['nullable', 'boolean'],
             'office_bearers' => ['nullable', 'array', 'max:30'],
             'office_bearers.*.title' => ['nullable', 'string', 'max:100'],
             'office_bearers.*.name' => ['nullable', 'string', 'max:255'],
@@ -110,6 +113,8 @@ class OrganisationProfileController extends Controller
             $request->boolean('remove_cover'),
         );
         OrganisationProfile::saveOfficeBearers($organisation, (array) ($validated['office_bearers'] ?? []));
+        // Listed only with the public page on (a list entry must open a page).
+        OrganisationProfile::setListed($organisation, $request->boolean('public_page') && $request->boolean('listed'), $userId);
 
         static::logInfo('Organisation profile updated', ['organisation' => $organisation->uid, 'user_id' => $userId]);
 

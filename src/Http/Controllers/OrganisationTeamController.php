@@ -7,7 +7,6 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Iquesters\Foundation\Support\UserModel;
 use Iquesters\Foundation\System\Http\ApiResponse;
@@ -15,6 +14,7 @@ use Iquesters\Foundation\System\Traits\Loggable;
 use Iquesters\Organisation\Models\Organisation;
 use Iquesters\Organisation\Models\Team;
 use Iquesters\Organisation\Support\OrganisationAccess;
+use Iquesters\Foundation\Support\Uid;
 
 /**
  * Teams of an organisation: the generic table (organisation-team-table,
@@ -110,7 +110,7 @@ class OrganisationTeamController extends Controller
 
         $team = DB::transaction(function () use ($data, $organisation, $request) {
             $team = Team::create([
-                'uid' => (string) Str::ulid(),
+                'uid' => Uid::make(),
                 'name' => $data['name'],
                 'description' => $data['description'] ?? '',
                 'status' => $data['status'] ?? 'active',
@@ -173,7 +173,7 @@ class OrganisationTeamController extends Controller
             'description' => ['nullable', 'string', 'max:2000'],
             'status' => ['nullable', 'in:active,inactive'],
             'user_uids' => ['sometimes', 'nullable', 'array'],
-            'user_uids.*' => ['string', 'max:26'],
+            'user_uids.*' => ['string', 'max:36'],
         ], ['organisation_id.in' => "You don't manage this organisation."]);
     }
 

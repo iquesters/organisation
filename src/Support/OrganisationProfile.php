@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Iquesters\Organisation\Models\Organisation;
+use Iquesters\Foundation\Support\Uid;
 
 /**
  * An organisation's profile: details kept in organisation_metas, a logo on the
@@ -22,6 +23,13 @@ class OrganisationProfile
 
     /** meta_key: whether the public page is on ("1"). */
     public const PUBLIC_PAGE = 'public_page';
+
+    /**
+     * meta_key: whether the organisation is in the public list of communities ("1"), on
+     * /explore/communities and in the apps. Off unless an admin turns it on (an update must
+     * never put an organisation in a public directory by itself), and only with the public page on.
+     */
+    public const LISTED = 'listed_publicly';
 
     /** meta_key: the logo's path on the private disk. */
     public const LOGO = 'logo_path';
@@ -133,6 +141,9 @@ class OrganisationProfile
                 ['id' => 'cover', 'label' => 'Cover image', 'type' => 'file', 'accept' => '.jpg,.jpeg,.png,.webp', 'helperText' => 'The wide picture at the top of the public page (e.g. the school building). Landscape, about 1600 × 500; JPG, PNG or WEBP, up to 4 MB. None: a colour band.'],
                 ['id' => 'remove_cover', 'label' => 'Remove the current cover image', 'type' => 'checkbox'],
                 ['id' => 'public_page', 'label' => 'Public page (anyone can see the profile)', 'type' => 'checkbox', 'helperText' => 'Its link is on the profile page, with Copy link.'],
+                ['id' => 'listed', 'label' => 'Show in the public list of communities', 'type' => 'checkbox',
+                    'helperText' => 'People browsing the website or the app find you there. Off: only people with the link find your page.',
+                    'showWhen' => ['field' => 'public_page', 'equals' => true]],
             ],
         ];
     }
@@ -146,7 +157,7 @@ class OrganisationProfile
         $db = DB::table('form_schemas');
         $existing = (clone $db)->where('slug', self::FORM)->first(['uid', 'created_at']);
         DB::table('form_schemas')->updateOrInsert(['slug' => self::FORM], [
-            'uid' => $existing->uid ?? (string) Str::ulid(),
+            'uid' => $existing->uid ?? Uid::make(),
             'name' => 'Organisation profile',
             'description' => 'Organisation profile edit form (organisation:seed rebuilds it)',
             'schema' => json_encode(self::formSchema(), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
@@ -179,6 +190,22 @@ class OrganisationProfile
     {
         return $organisation->status === 'active'
             && $organisation->getMetaValue(self::PUBLIC_PAGE) === '1';
+    }
+
+    /** In the public list of communities: the public page on, and the admins chose to be listed. */
+    public static function isListed(Organisation $organisation): bool
+    {
+        return self::isPublic($organisation)
+            && $organisation->getMetaValue(self::LISTED) === '1';
+    }
+
+    /** The "show in the public list" switch (see LISTED). */
+    public static function setListed(Organisation $organisation, bool $listed, int $userId): void
+    {
+        $organisation->metas()->updateOrCreate(
+            ['meta_key' => self::LISTED],
+            ['meta_value' => $listed ? '1' : '0', 'status' => 'active', 'updated_by' => $userId]
+        );
     }
 
     /** Save the details (blank removes a value), the logo and the public page switch. */

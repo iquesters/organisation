@@ -4,8 +4,8 @@ namespace Iquesters\Organisation\Support;
 
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
-use Illuminate\Support\Str;
 use Iquesters\Organisation\Models\OrganisationUserRole;
+use Iquesters\Foundation\Support\Uid;
 
 /**
  * The organisation module's form schemas (user-interface form engine). The
@@ -23,6 +23,8 @@ class OrganisationForms
 
     public const TEAM = 'organisation-team-details';
 
+    public const START = 'organisation-start-hosting';
+
     public static function syncAll(): void
     {
         self::upsert(self::DETAILS, 'Organisation', self::details());
@@ -30,6 +32,7 @@ class OrganisationForms
         self::upsert(self::PERSON_ROLE, 'Role in the organisation', self::personRole());
         self::upsert(self::PERSON_REMOVE, 'Remove from the organisation', self::personRemove());
         self::upsert(self::TEAM, 'Team', self::team());
+        self::upsert(self::START, 'Start hosting', self::start());
     }
 
     public static function roleOptions(): array
@@ -55,6 +58,25 @@ class OrganisationForms
                     ['value' => 'inactive', 'label' => 'Inactive (hidden from members)'],
                 ]],
                 ['id' => 'description', 'label' => 'Description', 'type' => 'textarea', 'rows' => 3, 'maxLength' => 2000],
+            ],
+        ];
+    }
+
+    /** Start hosting (/start): just me or a community, and the page's name. */
+    public static function start(): array
+    {
+        return [
+            'defaultFieldSize' => 12,
+            'submitButtonLabel' => 'Start hosting',
+            'modes' => ['create' => ['endpoint' => '/start', 'method' => 'POST']],
+            'fields' => [
+                ['id' => 'host_type', 'label' => "Who's hosting?", 'type' => 'radio', 'display' => 'buttons', 'required' => true, 'options' => [
+                    ['value' => 'personal', 'label' => 'Just me'],
+                    ['value' => 'community', 'label' => 'A community'],
+                ]],
+                ['id' => 'name', 'label' => 'Name of your page', 'type' => 'text', 'required' => true, 'maxLength' => 120,
+                    'placeholder' => 'e.g. Riverside Alumni Club',
+                    'helperText' => 'Shown on your page and your events. Just you: your own name is fine. You can change it later.'],
             ],
         ];
     }
@@ -143,7 +165,7 @@ class OrganisationForms
 
         $existing = DB::table('form_schemas')->where('slug', $slug)->first(['uid', 'created_at']);
         DB::table('form_schemas')->updateOrInsert(['slug' => $slug], [
-            'uid' => $existing->uid ?? (string) Str::ulid(),
+            'uid' => $existing->uid ?? Uid::make(),
             'name' => $name,
             'description' => $name.' (organisation:seed rebuilds it)',
             'schema' => json_encode($schema, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),

@@ -2,9 +2,11 @@
 
 namespace Iquesters\Organisation;
 
+use Iquesters\Foundation\Security\HostAccess;
 use Iquesters\Foundation\Support\UserModelPatcher;
 use Iquesters\Foundation\System\Providers\BaseServiceProvider;
 use Iquesters\Organisation\Support\OrganisationContext;
+use Iquesters\Organisation\Support\OrganisationRoles;
 use Iquesters\Organisation\Support\OrganisationScopeResolver;
 use Iquesters\Organisation\Support\OrganisationSwitcher;
 use Iquesters\Organisation\Traits\HasOrganisations;
@@ -33,6 +35,17 @@ class OrganisationServiceProvider extends BaseServiceProvider
     public function boot(): void
     {
         parent::boot();
+
+        // Uids are UUIDv7 now (foundation Support\Uid): old links with their ULIDs still work.
+        \Iquesters\Foundation\Support\Uid::acceptLegacyFor('Iquesters\\Organisation\\Http\\Controllers');
+
+        // Deleting or merging accounts (foundation AccountLifecycle): the only admin waits, roles end or move.
+        \Iquesters\Organisation\Support\AccountData::register();
+
+        // Who is a host (foundation's hosts-only site): an org-admin of an active organisation.
+        if (class_exists(HostAccess::class)) {
+            HostAccess::resolveUsing(fn ($user) => OrganisationRoles::adminOrganisationIds($user) !== []);
+        }
 
         // composer install/update: add HasOrganisations to the app's user model (idempotent).
         $this->onPackageDiscover(function () {

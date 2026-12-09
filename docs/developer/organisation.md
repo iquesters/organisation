@@ -124,3 +124,7 @@ The global `admin` role grants no organisation. It only opens the admin menus an
 Write through `OrganisationRoles::join()`, `setRole()`, `leave()` (or the user's `assignOrganisation()` / `removeOrganisation()`, which call them). A membership made by other code gets a `member` row from `OrganisationRoles::heal()`.
 
 Screens: **People and roles** (`organisation-people-table`) and **Teams** (`organisation-team-table`), for super-admins and the organisation's org-admins.
+
+## The public page's buttons in the API
+
+`GET /api/organisation/v1/public/organisations/{uid}` gives `actions`: the buttons `Support\PublicPage` collects for this viewer (signed in by session or Bearer token), in order: `{key, label, url, variant: primary|outline|success|muted, note}`. Keys today: `membership` (community module: Join as member, or where their membership stands) and `donate` (payment module). An app may draw its own screen for a key it knows; for any other it opens `url`.

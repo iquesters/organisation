@@ -5,6 +5,19 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follo
 
 ## [Unreleased]
 
+### Changed
+- **Organisation, team and role uids are UUIDv7.** New rows get a UUIDv7 (`Uid::make()`, needs foundation with `Support\Uid`). The migration `2026_12_09_000002_…_uids_to_uuid7` converts the rows there are: each old ULID becomes its UUIDv7 by a fixed rule (the same 128 bits with the version and variant set, so the time order is kept) and is kept in a new `legacy_uid` column; `uid` becomes 36 characters wide. Nothing is deleted and it can run again. Old links and API calls with ULIDs keep working: the routes take both (`Uid::PATTERN`) and foundation's `ConvertLegacyUids` sends a page to its new address (301) or converts the call in place.
+
+### Added
+- Deleting or merging accounts (foundation `AccountLifecycle`, `Support\AccountData`): the only admin of an active organisation can't delete their account until someone else is admin; a deleted account's roles end; merging moves roles, the stronger kept where both accounts were in one organisation.
+- **Start hosting** (`/start`, route `host.start`, form schema `organisation-start-hosting`; setting `self_start`, off by default): a signed-in person chooses *Just me* or *A community*, names the page, and becomes its admin (organisation meta `host_type`: personal | community), then goes on to Manage events. Up to 10 pages per person; not public until its admin turns the page on.
+- **Setting `public_pages`** (on by default): off, `/o/{uid}` and `/explore/communities` go to the public site (foundation `public_site_url`) at the same path. Pictures, Terms / Privacy and the API stay on. Links to the public page (admin pages, API) point to the public site.
+- Tells foundation who is a host (an org-admin of an active organisation). Needs foundation 2.6.
+- **One organisation in the API gives its public page's buttons**: `GET /api/organisation/v1/public/organisations/{uid}` has `actions` (what other modules add to `/o/{uid}` for this viewer: Join as member or where their membership stands, Donate…), each `key`, `label`, `url`, `variant`, `note`. An app draws its own screen for a key it knows (`membership`, `donate`) and opens the url for the rest.
+- **A public list of communities**: `/explore/communities` (no sign-in) and `GET /api/organisation/v1/public/organisations` (`?q=`, `page`, `per_page`) plus `.../organisations/{uid}`, for the website and the apps. A custom page, not the generic table: cards with the colour band or cover, the logo, the tagline, place and founding year; search, "Load more", the first page in the HTML for search engines and shared links. Signed in (session or an app's Bearer token), cards say "You're a member". Who is in it: `Support\PublicOrganisations`. The module now declares its API in composer.json (`extra.platform.api`, prefix `organisation`).
+- **"Show in the public list of communities"** on the organisation profile (shown when the public page is on). **Off by default**: no organisation appears in the list after updating until its admins turn it on; turning the public page off takes it out of the list too. Stored as the `listed_publicly` profile meta; `OrganisationProfile::isListed()` / `setListed()`.
+- When the event module's `/explore/events` is installed, the two lists link to each other (Events | Communities).
+
 ### Fixed
 - **Every column header sorts**, by what the column shows (a status by its status, an amount by the amount, a date by the date), not only a few; **Shift-click sorts by several columns** (`?sort=status_label,-created_at`). Columns worked out per row (Your role; a team's Organisation) no longer show a sort arrow that did nothing. People and Teams ignored the header click before.
 

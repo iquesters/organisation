@@ -26,7 +26,7 @@
   "require": {
     "php": "^8.3",
     "laravel/framework": "^12.0|^13.0",
-    "iquesters/foundation": "^2.3",
+    "iquesters/foundation": "^2.6",
     "iquesters/user-interface": "^2.0",
     "spatie/laravel-permission": "^8.0"
   },
@@ -82,6 +82,14 @@
       "providers": [
         "Iquesters\\Organisation\\OrganisationServiceProvider"
       ]
+    },
+    "platform": {
+      "api": {
+        "prefix": "organisation",
+        "versions": {
+          "v1": "routes/api.v1.php"
+        }
+      }
     }
   }
 }
