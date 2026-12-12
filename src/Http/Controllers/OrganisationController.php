@@ -15,6 +15,7 @@ use Iquesters\Organisation\Models\Organisation;
 use Iquesters\Organisation\Models\OrganisationUserRole;
 use Iquesters\Organisation\Support\OrganisationAccess;
 use Iquesters\Organisation\Support\OrganisationForms;
+use Iquesters\Organisation\Support\OrganisationQuestions;
 use Iquesters\Organisation\Support\OrganisationRoles;
 use Iquesters\Foundation\Support\Uid;
 
@@ -109,8 +110,10 @@ class OrganisationController extends Controller
     public function record(Request $request, string $organisationUid): JsonResponse
     {
         abort_unless(OrganisationAccess::isPlatformAdmin($request->user()), 403);
+        $organisation = $this->find($request, $organisationUid);
 
-        return ApiResponse::success($this->row($this->find($request, $organisationUid), $request));
+        // With the answers to what other modules ask (e.g. the kind of community).
+        return ApiResponse::success($this->row($organisation, $request) + app(OrganisationQuestions::class)->values($organisation));
     }
 
     /** Record section: the organisation's other pages. */
@@ -128,11 +131,18 @@ class OrganisationController extends Controller
 
     public function store(Request $request): JsonResponse
     {
-        $organisation = Organisation::create($this->validated($request) + [
-            'uid' => Uid::make(),
-            'created_by' => $request->user()->id,
-            'updated_by' => $request->user()->id,
-        ]);
+        $data = $this->validated($request);
+        $answers = $this->answers($request);
+        $organisation = DB::transaction(function () use ($data, $answers, $request) {
+            $organisation = Organisation::create($data + [
+                'uid' => Uid::make(),
+                'created_by' => $request->user()->id,
+                'updated_by' => $request->user()->id,
+            ]);
+            app(OrganisationQuestions::class)->save($organisation, $answers, (int) $request->user()->id);
+
+            return $organisation;
+        });
         static::logInfo('Organisation created', ['organisation_uid' => $organisation->uid, 'user_id' => $request->user()->id]);
 
         return response()->json(['success' => true, 'message' => 'Organisation created.', 'data' => $this->row($organisation, $request)], 201);
@@ -145,10 +155,14 @@ class OrganisationController extends Controller
         abort_unless(OrganisationAccess::canAdminister($request->user(), $organisation), 403);
 
         $data = $this->validated($request);
+        $answers = $this->answers($request);
         if (! OrganisationAccess::isPlatformAdmin($request->user())) {
             $data['status'] = $organisation->status;
         }
-        $organisation->update($data + ['updated_by' => $request->user()->id]);
+        DB::transaction(function () use ($organisation, $data, $answers, $request) {
+            $organisation->update($data + ['updated_by' => $request->user()->id]);
+            app(OrganisationQuestions::class)->save($organisation, $answers, (int) $request->user()->id);
+        });
         static::logInfo('Organisation updated', ['organisation_uid' => $organisation->uid, 'user_id' => $request->user()->id]);
 
         return response()->json(['success' => true, 'message' => 'Organisation saved.', 'data' => $this->row($organisation, $request)]);
@@ -208,6 +222,14 @@ class OrganisationController extends Controller
         ]);
 
         return ['name' => $data['name'], 'description' => $data['description'] ?? '', 'status' => $data['status'] ?? 'active'];
+    }
+
+    /** The answers to what other modules ask (OrganisationQuestions); none given keeps the old ones. */
+    private function answers(Request $request): array
+    {
+        $questions = app(OrganisationQuestions::class);
+
+        return $request->validate($questions->rules(), [], $questions->attributes());
     }
 
     private function row(Organisation $organisation, Request $request): array
