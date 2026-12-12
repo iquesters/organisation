@@ -20,6 +20,7 @@ use Iquesters\Foundation\System\Traits\Loggable;
 use Iquesters\Organisation\Models\Organisation;
 use Iquesters\Organisation\Models\OrganisationUserRole;
 use Iquesters\Organisation\Support\OrganisationForms;
+use Iquesters\Organisation\Support\OrganisationQuestions;
 use Iquesters\Organisation\Support\OrganisationRoles;
 use Iquesters\Foundation\Support\Uid;
 
@@ -65,17 +66,20 @@ class HostStartController extends Controller
                 : $this->closed();
         }
 
+        // A community also answers what other modules ask (e.g. its kind); just me doesn't.
+        $questions = app(OrganisationQuestions::class);
+        $community = $request->input('host_type') === 'community';
         $data = $request->validate([
             'host_type' => ['required', Rule::in(self::TYPES)],
             'name' => ['required', 'string', 'min:2', 'max:120'],
-        ], [], ['host_type' => 'Who is hosting', 'name' => 'Name']);
+        ] + ($community ? $questions->rules(true) : []), [], ['host_type' => 'Who is hosting', 'name' => 'Name'] + $questions->attributes());
 
         $started = Organisation::query()->where('created_by', $user->getAuthIdentifier())->count();
         if ($started >= self::MAX_STARTED) {
             throw ValidationException::withMessages(['name' => 'You have started '.self::MAX_STARTED.' pages already. Please contact us for more.']);
         }
 
-        $organisation = DB::transaction(function () use ($data, $user) {
+        $organisation = DB::transaction(function () use ($data, $user, $questions, $community) {
             $organisation = Organisation::create([
                 'uid' => Uid::make(),
                 'name' => trim($data['name']),
@@ -86,6 +90,9 @@ class HostStartController extends Controller
             ]);
             $organisation->setMetaValue('host_type', $data['host_type']);
             OrganisationRoles::join($user, $organisation, OrganisationUserRole::ROLE_ORG_ADMIN, (int) $user->getAuthIdentifier());
+            if ($community) {
+                $questions->save($organisation, $data, (int) $user->getAuthIdentifier());
+            }
 
             return $organisation;
         });

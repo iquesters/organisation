@@ -98,6 +98,10 @@ class OrganisationProfile
         $fields = [];
         foreach (self::groups() as $group => $title) {
             $fields[] = ['id' => 'section_'.$group, 'type' => 'section', 'label' => $title, 'description' => $descriptions[$group]];
+            if ($group === 'about') {
+                // What other modules ask (e.g. the kind of community), for a community's page.
+                array_push($fields, ...app(OrganisationQuestions::class)->fields(OrganisationQuestions::PROFILE));
+            }
             foreach (self::fields() as $field) {
                 if ($field['group'] !== $group) {
                     continue;

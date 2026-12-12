@@ -125,6 +125,28 @@ Write through `OrganisationRoles::join()`, `setRole()`, `leave()` (or the user's
 
 Screens: **People and roles** (`organisation-people-table`) and **Teams** (`organisation-team-table`), for super-admins and the organisation's org-admins.
 
+## Questions other modules ask on the organisation's forms
+
+`Support\OrganisationQuestions` (a singleton) lets a module ask something about an organisation on the organisation's own forms, without this module knowing it. The community module asks *What kind of community is it?* this way.
+
+```php
+app(OrganisationQuestions::class)->add('community_category', [
+    'field' => fn () => ['label' => 'What kind of community is it?', 'type' => 'select', 'options' => [...]],
+    'rules' => fn () => ['string', Rule::in([...])],   // "required" or "nullable" is added
+    'value' => fn (Organisation $o) => ...,            // the answer now, or null
+    'save' => fn (Organisation $o, $value, ?int $by) => ..., // only called with an answer
+    'required_on_start' => true,
+], 10);
+```
+
+| Form | Shown | Required |
+|---|---|---|
+| Start hosting (`organisation-start-hosting`) | when *A community* is chosen (`showWhen host_type = community`) | when `required_on_start` |
+| Profile (`organisation-profile`), under About | for a community's page: `showWhen is_community` (the record's `is_community`, false only for `host_type` personal) | no |
+| Organisation (`organisation-details`, super-admins) | always | no |
+
+An empty answer keeps the one there is. Start hosting saves the answers inside the transaction that creates the organisation. `values($organisation)` gives the answers and `is_community` (the profile form's data and the organisation record carry them). The form schemas are in the database: `organisation:seed` rebuilds them, and a module that adds a question calls `OrganisationQuestions::syncForms()` in its own seed.
+
 ## The public page's buttons in the API
 
 `GET /api/organisation/v1/public/organisations/{uid}` gives `actions`: the buttons `Support\PublicPage` collects for this viewer (signed in by session or Bearer token), in order: `{key, label, url, variant: primary|outline|success|muted, note}`. Keys today: `membership` (community module: Join as member, or where their membership stands) and `donate` (payment module). An app may draw its own screen for a key it knows; for any other it opens `url`.

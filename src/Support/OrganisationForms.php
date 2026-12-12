@@ -58,6 +58,8 @@ class OrganisationForms
                     ['value' => 'inactive', 'label' => 'Inactive (hidden from members)'],
                 ]],
                 ['id' => 'description', 'label' => 'Description', 'type' => 'textarea', 'rows' => 3, 'maxLength' => 2000],
+                // What other modules ask (e.g. the kind of community).
+                ...app(OrganisationQuestions::class)->fields(OrganisationQuestions::DETAILS),
             ],
         ];
     }
@@ -77,6 +79,8 @@ class OrganisationForms
                 ['id' => 'name', 'label' => 'Name of your page', 'type' => 'text', 'required' => true, 'maxLength' => 120,
                     'placeholder' => 'e.g. Riverside Alumni Club',
                     'helperText' => 'Shown on your page and your events. Just you: your own name is fine. You can change it later.'],
+                // What other modules ask a community (e.g. its kind): shown when "A community" is chosen.
+                ...app(OrganisationQuestions::class)->fields(OrganisationQuestions::START),
             ],
         ];
     }

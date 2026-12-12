@@ -16,6 +16,7 @@ use Iquesters\Organisation\Models\Organisation;
 use Iquesters\Organisation\Support\OrganisationAccess;
 use Iquesters\Organisation\Support\OrganisationPolicies;
 use Iquesters\Organisation\Support\OrganisationProfile;
+use Iquesters\Organisation\Support\OrganisationQuestions;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
@@ -70,7 +71,8 @@ class OrganisationProfileController extends Controller
                 'listed' => ($values[OrganisationProfile::LISTED] ?? '0') === '1',
                 'remove_logo' => false,
                 'remove_cover' => false,
-            ],
+                // What other modules ask (e.g. the kind of community), and is_community (shown for a community's page).
+            ] + app(OrganisationQuestions::class)->values($organisation),
             'hasLogo' => ! empty($values[OrganisationProfile::LOGO]),
         ]);
     }
@@ -99,6 +101,9 @@ class OrganisationProfileController extends Controller
             $rules[$field['id']] = $field['rules'];
             $attributes[$field['id']] = $field['label'];
         }
+        $questions = app(OrganisationQuestions::class);
+        $rules += $questions->rules();
+        $attributes += $questions->attributes();
         $validated = $request->validate($rules, [], $attributes);
 
         $userId = (int) $request->user()->id;
@@ -113,6 +118,10 @@ class OrganisationProfileController extends Controller
             $request->boolean('remove_cover'),
         );
         OrganisationProfile::saveOfficeBearers($organisation, (array) ($validated['office_bearers'] ?? []));
+        // A community's answers (e.g. its kind); one person's page isn't asked.
+        if (OrganisationQuestions::isCommunity($organisation)) {
+            $questions->save($organisation, $validated, $userId);
+        }
         // Listed only with the public page on (a list entry must open a page).
         OrganisationProfile::setListed($organisation, $request->boolean('public_page') && $request->boolean('listed'), $userId);
 

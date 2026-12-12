@@ -14,6 +14,7 @@ Every organisation has a profile page: open it from **Organisations** (click the
 ## Editing
 
 **Edit profile** lets you change:
+- for a community, **what kind of community it is** (when the community module is installed): school alumni, club, residents' association and so on. Its membership form then asks what that kind of community needs. A page for just one person isn't asked;
 - the **logo** (JPG, PNG or WEBP, up to 2 MB);
 - **About**: tagline, about, founded year, affiliation or board, registration number;
 - **Contact**: email, phone, website, address;
