@@ -4,6 +4,7 @@ namespace Iquesters\Organisation\Support;
 
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Iquesters\Organisation\Http\Controllers\HostStartController;
 use Iquesters\Organisation\Models\OrganisationUserRole;
 use Iquesters\Foundation\Support\Uid;
 
@@ -64,25 +65,56 @@ class OrganisationForms
         ];
     }
 
-    /** Start hosting (/start): just me or a community, and the page's name. */
+    /**
+     * Start hosting (/start): just me or a community, and the page's name. With
+     * personal_hosting off: an organisation only (no choice), its questions always asked.
+     */
     public static function start(): array
     {
+        $personal = HostStartController::personalHosting();
+        $questions = app(OrganisationQuestions::class)->fields(OrganisationQuestions::START);
+        if (! $personal) {
+            $questions = array_map(function (array $field) {
+                unset($field['showWhen']);
+
+                return $field;
+            }, $questions);
+        }
+
         return [
             'defaultFieldSize' => 12,
             'submitButtonLabel' => 'Start hosting',
             'modes' => ['create' => ['endpoint' => '/start', 'method' => 'POST']],
             'fields' => [
-                ['id' => 'host_type', 'label' => "Who's hosting?", 'type' => 'radio', 'display' => 'buttons', 'required' => true, 'options' => [
-                    ['value' => 'personal', 'label' => 'Just me'],
-                    ['value' => 'community', 'label' => 'A community'],
-                ]],
-                ['id' => 'name', 'label' => 'Name of your page', 'type' => 'text', 'required' => true, 'maxLength' => 120,
-                    'placeholder' => 'e.g. Riverside Alumni Club',
-                    'helperText' => 'Shown on your page and your events. Just you: your own name is fine. You can change it later.'],
+                ...($personal ? [
+                    ['id' => 'host_type', 'label' => "Who's hosting?", 'type' => 'radio', 'display' => 'buttons', 'required' => true, 'options' => [
+                        ['value' => 'personal', 'label' => 'Just me'],
+                        ['value' => 'community', 'label' => 'A community'],
+                    ]],
+                    ['id' => 'name', 'label' => 'Name of your page', 'type' => 'text', 'required' => true, 'maxLength' => 120,
+                        'placeholder' => 'e.g. Riverside Alumni Club',
+                        'helperText' => 'Shown on your page and your events. Just you: your own name is fine. You can change it later.'],
+                ] : [
+                    ['id' => 'name', 'label' => 'Name of your organisation', 'type' => 'text', 'required' => true, 'maxLength' => 120,
+                        'placeholder' => 'e.g. Riverside Alumni Club',
+                        'helperText' => 'Shown on its page and its events. You can change it later.'],
+                ]),
                 // What other modules ask a community (e.g. its kind): shown when "A community" is chosen.
-                ...app(OrganisationQuestions::class)->fields(OrganisationQuestions::START),
+                ...$questions,
             ],
         ];
+    }
+
+    /** Start hosting's form again, when the setting changed it (Start hosting calls this). */
+    public static function syncStart(): void
+    {
+        if (! Schema::hasTable('form_schemas')) {
+            return;
+        }
+        $schema = json_encode(self::start(), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        if (DB::table('form_schemas')->where('slug', self::START)->value('schema') !== $schema) {
+            self::upsert(self::START, 'Start hosting', self::start());
+        }
     }
 
     /** Add someone by email: their account, or a new one when the email isn't registered. */

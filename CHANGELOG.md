@@ -5,6 +5,13 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follo
 
 ## [Unreleased]
 
+### Fixed (review of #17, issue #19)
+- **The limit of 10 started organisations per person holds** when several Start hosting requests arrive together: counted again inside the transaction, with the person's row locked.
+
+### Added
+- **Setting `personal_hosting`** (on by default): off, **Start hosting** has no *Just me*: it asks the organisation's name (*Name of your organisation*) and what other modules ask (e.g. the kind of community, then always shown and required where the module says so), and refuses `host_type` personal. Pages made before stay as they are. The form follows the setting the next time `/start` opens (`OrganisationForms::syncStart()`); only super-admins change settings.
+- **Other modules add items to the Organisation menu** (`Support\OrganisationMenu`, a singleton): a module adds sidebar entries (`add($id, $entries or a callable, $order)`, an entry's `table` is a table schema's slug), written after the module's own items on `organisation:seed` (`OrganisationSeeder::sidebar()`) and again by `OrganisationMenu::sync()` when the module's setting changes; items no longer added are hidden. The community module puts Members, Applications and Membership form there when its setting `organisation_menu` is on. `OrganisationSeeder::MODULE_NAME` and `SIDEBAR` are public.
+
 ### Changed
 - **Organisation, team and role uids are UUIDv7.** New rows get a UUIDv7 (`Uid::make()`, needs foundation with `Support\Uid`). The migration `2026_12_09_000002_…_uids_to_uuid7` converts the rows there are: each old ULID becomes its UUIDv7 by a fixed rule (the same 128 bits with the version and variant set, so the time order is kept) and is kept in a new `legacy_uid` column; `uid` becomes 36 characters wide. Nothing is deleted and it can run again. Old links and API calls with ULIDs keep working: the routes take both (`Uid::PATTERN`) and foundation's `ConvertLegacyUids` sends a page to its new address (301) or converts the call in place.
 

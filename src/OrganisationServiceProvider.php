@@ -29,6 +29,8 @@ class OrganisationServiceProvider extends BaseServiceProvider
         $this->app->singleton(\Iquesters\Organisation\Support\PublicPage::class);
         // What other modules ask about an organisation on its forms (e.g. community's kind of community).
         $this->app->singleton(\Iquesters\Organisation\Support\OrganisationQuestions::class);
+        // Items other modules add to the Organisation menu (e.g. community's Members).
+        $this->app->singleton(\Iquesters\Organisation\Support\OrganisationMenu::class);
         $this->app->scoped(OrganisationContext::class);
         $this->app->scoped(OrganisationSwitcher::class);
         $this->app->tag([OrganisationSwitcher::class], 'header-widgets');

@@ -55,6 +55,23 @@ class OrganisationQuestionsTest extends TestCase
         $this->assertArrayNotHasKey('showWhen', $details['club_size']);
     }
 
+    public function test_without_just_me_the_question_is_always_asked_when_starting(): void
+    {
+        ConfProvider::from(Module::ORGANISATION)->self_start = true;
+        ConfProvider::from(Module::ORGANISATION)->personal_hosting = false;
+
+        $start = collect(OrganisationForms::start()['fields'])->keyBy('id');
+        $this->assertSame(['name', 'club_size'], $start->keys()->all());
+        $this->assertArrayNotHasKey('showWhen', $start['club_size']);
+        $this->assertTrue($start['club_size']['required']);
+
+        $person = $this->makeUser('user');
+        $this->actingAs($person)->postJson('/start', ['name' => 'Riverside Runners'])
+            ->assertUnprocessable()->assertJsonValidationErrors(['club_size']);
+        $this->actingAs($person)->postJson('/start', ['name' => 'Riverside Runners', 'club_size' => 'small'])->assertOk();
+        $this->assertSame('small', Organisation::query()->where('name', 'Riverside Runners')->sole()->getMetaValue('club_size'));
+    }
+
     public function test_a_community_answers_it_when_starting_and_just_me_is_not_asked(): void
     {
         ConfProvider::from(Module::ORGANISATION)->self_start = true;

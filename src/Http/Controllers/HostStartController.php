@@ -28,6 +28,7 @@ use Iquesters\Foundation\Support\Uid;
  * Start hosting (/start, OrganisationConf self_start): a signed-in person
  * creates their page — just them, or a community — and becomes its admin,
  * then goes on to create an event. Every host works through an organisation.
+ * With personal_hosting off there is no "just me": an organisation only.
  */
 class HostStartController extends Controller
 {
@@ -39,6 +40,14 @@ class HostStartController extends Controller
     /** Pages one person may start themselves (more: ask the platform). */
     public const MAX_STARTED = 10;
 
+    /** @throws ValidationException when they started MAX_STARTED pages already */
+    private function refuseOverLimit($user): void
+    {
+        if (Organisation::query()->where('created_by', $user->getAuthIdentifier())->count() >= self::MAX_STARTED) {
+            throw ValidationException::withMessages(['name' => 'You have started '.self::MAX_STARTED.' pages already. Please contact us for more.']);
+        }
+    }
+
     public function show(Request $request): View|RedirectResponse
     {
         $user = $request->user();
@@ -48,12 +57,15 @@ class HostStartController extends Controller
         if (! self::open()) {
             return $this->closed();
         }
+        // The form follows the setting as it is now (a super-admin may have changed it).
+        OrganisationForms::syncStart();
+        $personal = self::personalHosting();
 
         return view('organisation::start.show', [
-            'formData' => json_encode([
-                'host_type' => 'personal',
-                'name' => PersonName::real($user) ?? '',
-            ], JSON_UNESCAPED_UNICODE),
+            'personal' => $personal,
+            'formData' => json_encode($personal
+                ? ['host_type' => 'personal', 'name' => PersonName::real($user) ?? '']
+                : ['host_type' => 'community', 'name' => ''], JSON_UNESCAPED_UNICODE),
         ]);
     }
 
@@ -67,19 +79,25 @@ class HostStartController extends Controller
         }
 
         // A community also answers what other modules ask (e.g. its kind); just me doesn't.
+        // Without just me (personal_hosting off) every page started is a community's.
+        $types = self::personalHosting() ? self::TYPES : ['community'];
+        if (! self::personalHosting() && ! $request->filled('host_type')) {
+            $request->merge(['host_type' => 'community']);
+        }
         $questions = app(OrganisationQuestions::class);
         $community = $request->input('host_type') === 'community';
         $data = $request->validate([
-            'host_type' => ['required', Rule::in(self::TYPES)],
+            'host_type' => ['required', Rule::in($types)],
             'name' => ['required', 'string', 'min:2', 'max:120'],
         ] + ($community ? $questions->rules(true) : []), [], ['host_type' => 'Who is hosting', 'name' => 'Name'] + $questions->attributes());
 
-        $started = Organisation::query()->where('created_by', $user->getAuthIdentifier())->count();
-        if ($started >= self::MAX_STARTED) {
-            throw ValidationException::withMessages(['name' => 'You have started '.self::MAX_STARTED.' pages already. Please contact us for more.']);
-        }
+        $this->refuseOverLimit($user);
 
         $organisation = DB::transaction(function () use ($data, $user, $questions, $community) {
+            // One at a time per person, counted again under the lock: several requests sent
+            // together can't each see room for one more.
+            DB::table($user->getTable())->where($user->getKeyName(), $user->getAuthIdentifier())->lockForUpdate()->first();
+            $this->refuseOverLimit($user);
             $organisation = Organisation::create([
                 'uid' => Uid::make(),
                 'name' => trim($data['name']),
@@ -116,6 +134,12 @@ class HostStartController extends Controller
     public static function open(): bool
     {
         return (bool) ConfProvider::from(Module::ORGANISATION)->self_start;
+    }
+
+    /** Start hosting offers "Just me" (setting personal_hosting). */
+    public static function personalHosting(): bool
+    {
+        return (bool) (ConfProvider::from(Module::ORGANISATION)->personal_hosting ?? true);
     }
 
     /** After starting: creating an event, else the dashboard. */

@@ -2,11 +2,13 @@
 
 namespace Iquesters\Organisation\Tests\Feature;
 
+use Illuminate\Support\Facades\DB;
 use Iquesters\Foundation\Enums\Module;
 use Iquesters\Foundation\Security\HostAccess;
 use Iquesters\Foundation\Support\ConfProvider;
 use Iquesters\Organisation\Models\Organisation;
 use Iquesters\Organisation\Models\OrganisationUserRole;
+use Iquesters\Organisation\Support\OrganisationForms;
 use Iquesters\Organisation\Support\OrganisationProfile;
 use Iquesters\Organisation\Support\OrganisationRoles;
 use Iquesters\Organisation\Tests\TestCase;
@@ -69,6 +71,30 @@ class HostStartTest extends TestCase
         }
         $this->actingAs($person)->postJson('/start', ['host_type' => 'personal', 'name' => 'One more'])
             ->assertUnprocessable()->assertJsonValidationErrors(['name']);
+    }
+
+    public function test_without_just_me_starting_makes_an_organisation(): void
+    {
+        $this->conf()->self_start = true;
+        $this->conf()->personal_hosting = false;
+        $person = $this->makeUser('user');
+        $fields = fn () => array_column(json_decode(DB::table('form_schemas')->where('slug', OrganisationForms::START)->value('schema'), true)['fields'], 'label', 'id');
+
+        // The page writes its form as the setting is now: the organisation's name, no choice.
+        $this->actingAs($person)->get('/start')->assertOk()->assertSee("Create your organisation's page");
+        $this->assertSame(['name' => 'Name of your organisation'], $fields());
+
+        $this->actingAs($person)->postJson('/start', ['name' => 'Riverside Runners'])->assertOk();
+        $this->assertSame('community', Organisation::query()->where('name', 'Riverside Runners')->sole()->getMetaValue('host_type'));
+
+        $this->actingAs($person)->postJson('/start', ['host_type' => 'personal', 'name' => 'Asha Sen'])
+            ->assertUnprocessable()->assertJsonValidationErrors(['host_type']);
+        $this->assertSame(1, Organisation::query()->count());
+
+        // On again (the default): Just me is offered again.
+        $this->conf()->personal_hosting = true;
+        $this->actingAs($person)->get('/start?another=1')->assertOk();
+        $this->assertSame(['host_type' => "Who's hosting?", 'name' => 'Name of your page'], $fields());
     }
 
     public function test_a_member_is_not_a_host_and_an_inactive_organisation_does_not_count(): void

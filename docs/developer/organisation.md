@@ -147,6 +147,19 @@ app(OrganisationQuestions::class)->add('community_category', [
 
 An empty answer keeps the one there is. Start hosting saves the answers inside the transaction that creates the organisation. `values($organisation)` gives the answers and `is_community` (the profile form's data and the organisation record carry them). The form schemas are in the database: `organisation:seed` rebuilds them, and a module that adds a question calls `OrganisationQuestions::syncForms()` in its own seed.
 
+## Items other modules add to the Organisation menu
+
+`Support\OrganisationMenu` (a singleton) lets a module put its pages in the Organisation menu, after the module's own items, so organisers find what concerns their organisation in one place. The community module adds Members, Applications and Membership form this way when its setting `organisation_menu` is on.
+
+```php
+app(OrganisationMenu::class)->add('community', fn () => $on ? [
+    ['key' => 'community-members', 'icon' => 'fas fa-address-book', 'label' => 'Members',
+     'table' => 'community-member-table', 'permission' => 'manage-community'],
+] : [], 20);   // order among the modules that add items
+```
+
+An entry is a sidebar entry as a module declares it (`key`, `icon`, `label`, `route` and `params`, `permission`, `children`), plus `table`: a table schema's slug, linked by its uid when the menu is written (a table not made yet: the item is written without a link). A callable is read when the menu is written, so it can follow a setting. `organisation:seed` writes the menu (`OrganisationSeeder::sidebar()`: own items, then the added ones); after a setting changes, the module calls `OrganisationMenu::sync()`, which writes it again and its sidebar items. Items no longer added are hidden (inactive), not deleted.
+
 ## The public page's buttons in the API
 
 `GET /api/organisation/v1/public/organisations/{uid}` gives `actions`: the buttons `Support\PublicPage` collects for this viewer (signed in by session or Bearer token), in order: `{key, label, url, variant: primary|outline|success|muted, note}`. Keys today: `membership` (community module: Join as member, or where their membership stands) and `donate` (payment module). An app may draw its own screen for a key it knows; for any other it opens `url`.
