@@ -111,10 +111,25 @@ class OrganisationForms
         if (! Schema::hasTable('form_schemas')) {
             return;
         }
-        $schema = json_encode(self::start(), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-        if (DB::table('form_schemas')->where('slug', self::START)->value('schema') !== $schema) {
-            self::upsert(self::START, 'Start hosting', self::start());
+        $start = self::start();
+        // Compared as data: MySQL keeps a JSON column in its own spacing and key order, never the same string.
+        $stored = json_decode((string) DB::table('form_schemas')->where('slug', self::START)->value('schema'), true);
+        if (self::sorted($stored) !== self::sorted(json_decode(json_encode($start, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), true))) {
+            self::upsert(self::START, 'Start hosting', $start);
         }
+    }
+
+    /** The same data with every object's keys in order, to compare JSON whatever its key order. */
+    private static function sorted(mixed $value): mixed
+    {
+        if (! is_array($value)) {
+            return $value;
+        }
+        if (! array_is_list($value)) {
+            ksort($value);
+        }
+
+        return array_map(self::sorted(...), $value);
     }
 
     /** Add someone by email: their account, or a new one when the email isn't registered. */

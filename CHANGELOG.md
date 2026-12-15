@@ -7,6 +7,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follo
 
 ### Fixed (review of #17, issue #19)
 - **The limit of 10 started organisations per person holds** when several Start hosting requests arrive together: counted again inside the transaction, with the person's row locked.
+- **Start hosting's form is written only when it changed** (review of #18): `syncStart()` compares the stored schema as data, not as a string (MySQL keeps a JSON column in its own spacing and key order), so a GET of `/start` no longer rewrites it every time.
 
 ### Added
 - **Setting `personal_hosting`** (on by default): off, **Start hosting** has no *Just me*: it asks the organisation's name (*Name of your organisation*) and what other modules ask (e.g. the kind of community, then always shown and required where the module says so), and refuses `host_type` personal. Pages made before stay as they are. The form follows the setting the next time `/start` opens (`OrganisationForms::syncStart()`); only super-admins change settings.
