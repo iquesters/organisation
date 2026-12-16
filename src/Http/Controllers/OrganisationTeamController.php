@@ -167,6 +167,13 @@ class OrganisationTeamController extends Controller
 
     private function validated(Request $request): array
     {
+        // "Members of the team" with none ticked (or none to tick yet, a new team) comes as an empty
+        // string or false, not a list: that is no members, not a mistake. One uid alone: a list of one.
+        if ($request->has('user_uids') && ! is_array($request->input('user_uids'))) {
+            $one = $request->input('user_uids');
+            $request->merge(['user_uids' => is_string($one) && $one !== '' && ! in_array(strtolower($one), ['0', 'false', 'off', 'on'], true) ? [$one] : []]);
+        }
+
         return $request->validate([
             'organisation_id' => ['required', 'integer', Rule::in(OrganisationAccess::adminOrganisationIds($request->user()))],
             'name' => ['required', 'string', 'max:255'],

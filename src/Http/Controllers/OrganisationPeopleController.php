@@ -163,7 +163,9 @@ class OrganisationPeopleController extends Controller
             'email' => ['required_without:user_uid', 'nullable', 'email', 'max:255'],
             'name' => ['nullable', 'string', 'max:255'],
         ], [
+            'organisation_id.required' => 'Choose the organisation.',
             'organisation_id.in' => "You don't manage this organisation.",
+            'role.required' => 'Choose their role.',
             'email.required_without' => 'Choose an existing account or type their email.',
         ]);
 
@@ -188,7 +190,7 @@ class OrganisationPeopleController extends Controller
                 'name' => trim($data['name']),
                 'email' => $email,
                 'status' => 'active',
-                // Unknown to anyone: they sign in with Google or reset it ("Forgot password").
+                // Unknown to anyone: they sign in with a code sent to the email, or with Google.
                 'password' => Hash::make(Str::random(40)),
             ]);
             $user->assignRole(Role::findOrCreate('user', 'web'));

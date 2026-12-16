@@ -147,7 +147,7 @@ class OrganisationForms
                 ['id' => 'user_uid', 'label' => 'Existing account', 'type' => 'select', 'optionsFrom' => ['url' => '/organisation-people/options/users'],
                     'helperText' => 'Pick someone who has signed up, or leave it and type their email below.'],
                 ['id' => 'email', 'label' => 'Or their email', 'type' => 'email', 'maxLength' => 255,
-                    'helperText' => 'If nobody has signed up with this email, a new account is made (give the name); they sign in with Google or "Forgot password".'],
+                    'helperText' => 'If nobody has signed up with this email, a new account is made (give the name): they sign in with a code sent to this email, or with Google.'],
                 ['id' => 'name', 'label' => 'Name (for a new account)', 'type' => 'text', 'maxLength' => 255],
             ],
         ];

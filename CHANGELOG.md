@@ -5,6 +5,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follo
 
 ## [Unreleased]
 
+### Fixed (16-17 Dec, QA)
+- **A new team saves with nobody ticked** (was *The user uids field must be an array.*): an empty or false "Members of the team" is no members.
+- **Add person, saved empty:** *Choose the organisation.* and *Choose their role.* instead of raw messages; its help says new accounts sign in with a code sent to their email, or with Google (not "Forgot password").
+
+
 ### Fixed (review of #17, issue #19)
 - **The limit of 10 started organisations per person holds** when several Start hosting requests arrive together: counted again inside the transaction, with the person's row locked.
 - **Start hosting's form is written only when it changed** (review of #18): `syncStart()` compares the stored schema as data, not as a string (MySQL keeps a JSON column in its own spacing and key order), so a GET of `/start` no longer rewrites it every time.
