@@ -5,6 +5,13 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follo
 
 ## [Unreleased]
 
+### Changed (17 Dec)
+- **The profile form is in steps down the left** (form schema `organisation-profile`, `layout: steps` + `stepsNav: side`, like the event form): About · Contact · Social links · Office bearers · Look and public page (logo, cover, page colour, the public page switch) · Terms and privacy; the optional ones say so. Editing, any step opens at once and Save is on each. Run `php artisan organisation:seed` to rebuild the form.
+- **The current logo and cover show in Edit profile**, under their upload boxes; a newly chosen picture shows instead until saved (QA-040; needs user-interface's `currentImage`). On shoz.in a community with no logo uploaded shows its first letter, as before.
+
+### Fixed (17 Dec, QA)
+- **Links without https://** (QA-035): website, social and policy links typed as `fb.com/ourclub` or `www.club.org` are saved with `https://`; a social link's `http://` becomes `https://`. They are text boxes now (the browser refused them as web addresses), with the web-address keyboard on phones.
+
 ### Fixed (16-17 Dec, QA)
 - **A new team saves with nobody ticked** (was *The user uids field must be an array.*): an empty or false "Members of the team" is no members.
 - **Add person, saved empty:** *Choose the organisation.* and *Choose their role.* instead of raw messages; its help says new accounts sign in with a code sent to their email, or with Google (not "Forgot password").

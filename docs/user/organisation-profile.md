@@ -13,7 +13,9 @@ Every organisation has a profile page: open it from **Organisations** (click the
 
 ## Editing
 
-**Edit profile** lets you change:
+**Edit profile** opens in steps down the left: **About**, **Contact**, **Social links**, **Office bearers**, **Look and public page** and **Terms and privacy**. Click any step to go straight to it (the optional ones say so); **Save profile** is on every step and saves them all.
+
+It lets you change:
 - for a community, **what kind of community it is** (when the community module is installed): school alumni, club, residents' association and so on. Its membership form then asks what that kind of community needs. A page for just one person isn't asked;
 - the **logo** (JPG, PNG or WEBP, up to 2 MB);
 - **About**: tagline, about, founded year, affiliation or board, registration number;

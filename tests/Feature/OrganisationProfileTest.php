@@ -7,6 +7,8 @@ use Illuminate\Support\Facades\Storage;
 use Iquesters\Organisation\Models\Organisation;
 use Iquesters\Organisation\Support\OrganisationAccess;
 use Iquesters\Organisation\Support\OrganisationProfile;
+use Iquesters\Organisation\Support\OrganisationRoles;
+use Iquesters\Organisation\Support\PublicPage;
 use Iquesters\Organisation\Tests\TestCase;
 
 class OrganisationProfileTest extends TestCase
@@ -21,7 +23,7 @@ class OrganisationProfileTest extends TestCase
     {
         $user = $this->makeUser($role);
         // An "admin" member is org-admin there (per-organisation role); anyone else a member.
-        \Iquesters\Organisation\Support\OrganisationRoles::join($user, $organisation, $role === 'admin' ? 'org-admin' : 'member');
+        OrganisationRoles::join($user, $organisation, $role === 'admin' ? 'org-admin' : 'member');
 
         return $user;
     }
@@ -78,6 +80,67 @@ class OrganisationProfileTest extends TestCase
         $this->assertNull($organisation->getMetaValue('affiliation'));
     }
 
+    public function test_the_profile_form_is_in_steps_down_the_left(): void
+    {
+        $schema = OrganisationProfile::formSchema();
+        $this->assertSame(['steps', 'side'], [$schema['layout'], $schema['stepsNav']]);
+
+        // Every field sits in a section, and each section names its step, in this order.
+        $sections = array_values(array_filter($schema['fields'], fn ($f) => $f['type'] === 'section'));
+        $this->assertSame('section', $schema['fields'][0]['type']);
+        $steps = array_values(array_unique(array_column($sections, 'step')));
+        $this->assertSame(['about', 'contact', 'social', 'bearers', 'page', 'policies'], $steps);
+        $this->assertCount(count($sections), array_column($sections, 'step'));
+
+        // Look and public page: the logo and cover, the colour and the public page switch together.
+        $page = array_column(array_filter($sections, fn ($s) => $s['step'] === 'page'), 'id');
+        $this->assertSame(['section_page', 'section_look', 'section_public'], array_values($page));
+        $ids = array_column($schema['fields'], 'id');
+        $this->assertTrue(array_search('theme_color', $ids) > array_search('section_look', $ids) && array_search('public_page', $ids) > array_search('section_public', $ids));
+
+        // The logo and cover saved now show under their upload boxes.
+        $logo = collect($schema['fields'])->firstWhere('id', 'logo');
+        $cover = collect($schema['fields'])->firstWhere('id', 'cover');
+        $this->assertSame(['logo_url', 'cover_url', 'wide'], [$logo['currentImage'], $cover['currentImage'], $cover['currentImageShape']]);
+
+        // About stops at 5000 characters with a counter; the tagline at 150.
+        $about = collect($schema['fields'])->firstWhere('id', 'about');
+        $tagline = collect($schema['fields'])->firstWhere('id', 'tagline');
+        $this->assertSame([5000, true, 150, true], [$about['maxLength'], $about['showCount'], $tagline['maxLength'], $tagline['showCount']]);
+
+        // What people can skip says so.
+        $optional = array_column(array_filter($sections, fn ($s) => ! empty($s['optional'])), 'step');
+        $this->assertSame(['social', 'bearers', 'policies'], array_values($optional));
+    }
+
+    public function test_links_typed_without_https_are_saved_with_it(): void
+    {
+        $organisation = $this->makeOrganisation('TTVians');
+        $admin = $this->member($organisation, 'admin');
+
+        // The form types them as text (the browser would refuse "fb.com/…").
+        $facebook = collect(OrganisationProfile::formSchema()['fields'])->firstWhere('id', 'facebook');
+        $this->assertSame(['text', 'url'], [$facebook['type'], $facebook['inputmode']]);
+
+        $this->actingAs($admin)->putJson("/organisations/{$organisation->uid}/profile", $this->profile([
+            'website' => 'www.ttvians.test',
+            'facebook' => 'fb.com/ttvians',
+            'instagram' => 'http://instagram.com/ttvians',
+            'youtube' => '',
+        ]))->assertOk();
+
+        $organisation->refresh();
+        $this->assertSame('https://www.ttvians.test', $organisation->getMetaValue('website'));
+        $this->assertSame('https://fb.com/ttvians', $organisation->getMetaValue('facebook'));
+        // Social links take https only: http:// becomes https://.
+        $this->assertSame('https://instagram.com/ttvians', $organisation->getMetaValue('instagram'));
+        $this->assertNull($organisation->getMetaValue('youtube'));
+
+        // Still checked: not a link at all is refused.
+        $this->putJson("/organisations/{$organisation->uid}/profile", $this->profile(['facebook' => 'not a link']))
+            ->assertStatus(422)->assertJsonValidationErrors('facebook');
+    }
+
     public function test_only_its_admins_edit_a_profile(): void
     {
         $mine = $this->makeOrganisation('Alpha');
@@ -122,7 +185,7 @@ class OrganisationProfileTest extends TestCase
         $organisation = $this->makeOrganisation('TTVians');
         $this->actingAs($this->makeUser('super-admin'))->put("/organisations/{$organisation->uid}/profile", $this->profile());
         auth()->logout();
-        $page = app(\Iquesters\Organisation\Support\PublicPage::class);
+        $page = app(PublicPage::class);
 
         // A button (shown to this viewer), one returning null (left out), one that fails (left out, the page still works).
         $page->action('join', fn ($o, $user) => ['label' => $user ? 'You are in' : 'Join us', 'url' => '/join/'.$o->uid, 'icon' => 'fa-user-plus', 'variant' => 'primary', 'note' => 'Sign in to apply.'], 10);
@@ -154,6 +217,9 @@ class OrganisationProfileTest extends TestCase
         $path = $organisation->getMetaValue(OrganisationProfile::LOGO);
         Storage::disk(OrganisationProfile::LOGO_DISK)->assertExists($path);
         $this->get("/organisations/{$organisation->uid}/logo")->assertOk();
+        // Edit profile shows it under the upload box (the form's logo_url).
+        $this->get("/organisations/{$organisation->uid}/profile/edit")->assertOk()
+            ->assertSee(str_replace('/', '\\/', route('organisations.logo', $organisation->uid)), false);
 
         // Not public: strangers don't get it.
         auth()->logout();
