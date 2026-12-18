@@ -200,6 +200,29 @@ class OrganisationProfile
         ];
     }
 
+    /**
+     * The logo's address, or null. It ends in ?v= and a short tag of the stored file's
+     * name (a new upload gets a new name), so a changed logo shows at once although
+     * the picture is kept in browsers for an hour. $path: the stored path when known.
+     */
+    public static function logoUrl(Organisation $organisation, ?string $path = null): ?string
+    {
+        return self::imageUrl($organisation, 'organisations.logo', $path ?? $organisation->getMetaValue(self::LOGO));
+    }
+
+    /** The cover's address, or null; versioned as logoUrl(). */
+    public static function coverUrl(Organisation $organisation, ?string $path = null): ?string
+    {
+        return self::imageUrl($organisation, 'organisations.cover', $path ?? $organisation->getMetaValue(self::COVER));
+    }
+
+    private static function imageUrl(Organisation $organisation, string $route, mixed $path): ?string
+    {
+        return is_string($path) && $path !== ''
+            ? route($route, ['organisationUid' => $organisation->uid, 'v' => substr(md5($path), 0, 8)])
+            : null;
+    }
+
     public static function syncForm(): void
     {
         if (! Schema::hasTable('form_schemas')) {

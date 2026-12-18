@@ -9,6 +9,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follo
 - **The profile form is in steps down the left** (form schema `organisation-profile`, `layout: steps` + `stepsNav: side`, like the event form): About · Contact · Social links · Office bearers · Look and public page (logo, cover, page colour, the public page switch) · Terms and privacy; the optional ones say so. Editing, any step opens at once and Save is on each. Run `php artisan organisation:seed` to rebuild the form.
 - **The current logo and cover show in Edit profile**, under their upload boxes; a newly chosen picture shows instead until saved (QA-040; needs user-interface's `currentImage`). On shoz.in a community with no logo uploaded shows its first letter, as before.
 
+### Fixed (18 Dec, QA)
+- **A changed logo or cover shows at once.** Their addresses were the same before and after a change while browsers keep the picture for an hour, so the old one stayed (found in the host UI test). They now end in `?v=` and a tag of the stored file's name: `OrganisationProfile::logoUrl()` / `coverUrl()`, used by Edit profile, the profile pages, the public page and the public API (`logo_url`, `cover_url`).
+- **Texts stop at their limit with a counter** (QA-036): About (5000), the tagline and the other texts of the profile form can't be typed past their limit, with *120 / 5000* under them (form key `showCount`, user-interface). Rich text for About: later.
+
 ### Fixed (17 Dec, QA)
 - **Links without https://** (QA-035): website, social and policy links typed as `fb.com/ourclub` or `www.club.org` are saved with `https://`; a social link's `http://` becomes `https://`. They are text boxes now (the browser refused them as web addresses), with the web-address keyboard on phones.
 

@@ -2,11 +2,11 @@
 
 namespace Iquesters\Organisation\Support;
 
-use Iquesters\Foundation\Support\PublicSite;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Str;
+use Iquesters\Foundation\Support\PublicSite;
 use Iquesters\Organisation\Models\Organisation;
 
 /**
@@ -80,8 +80,8 @@ class PublicOrganisations
             'summary' => $tagline !== '' ? $tagline : ($about !== '' ? Str::limit(preg_replace('/\s+/', ' ', $about), 160) : null),
             'place' => $place !== '' ? Str::limit($place, 80) : null,
             'founded_year' => isset($values['founded_year']) ? (int) $values['founded_year'] : null,
-            'logo_url' => ! empty($values[OrganisationProfile::LOGO]) ? route('organisations.logo', $organisation->uid) : null,
-            'cover_url' => ! empty($values[OrganisationProfile::COVER]) ? route('organisations.cover', $organisation->uid) : null,
+            'logo_url' => OrganisationProfile::logoUrl($organisation, $values[OrganisationProfile::LOGO] ?? ''),
+            'cover_url' => OrganisationProfile::coverUrl($organisation, $values[OrganisationProfile::COVER] ?? ''),
             'colors' => ['from' => $from, 'to' => $to],
             'member' => in_array((int) $organisation->id, $memberOf, true),
             'url' => PublicSite::route('organisations.public', $organisation->uid),

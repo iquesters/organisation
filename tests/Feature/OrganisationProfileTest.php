@@ -221,6 +221,16 @@ class OrganisationProfileTest extends TestCase
         $this->get("/organisations/{$organisation->uid}/profile/edit")->assertOk()
             ->assertSee(str_replace('/', '\\/', route('organisations.logo', $organisation->uid)), false);
 
+        // Its address carries a version: a new logo gets a new one, so browsers don't show the old one (kept an hour).
+        $first = OrganisationProfile::logoUrl($organisation->fresh());
+        $this->assertStringContainsString('/logo?v=', $first);
+        $this->put("/organisations/{$organisation->uid}/profile", $this->profile([], [
+            'public_page' => '0',
+            'logo' => UploadedFile::fake()->image('new-logo.png', 120, 120),
+        ]))->assertSessionHasNoErrors();
+        $this->assertNotSame($first, OrganisationProfile::logoUrl($organisation->fresh()));
+        $path = $organisation->fresh()->getMetaValue(OrganisationProfile::LOGO);
+
         // Not public: strangers don't get it.
         auth()->logout();
         $this->get("/organisations/{$organisation->uid}/logo")->assertNotFound();

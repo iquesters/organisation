@@ -20,7 +20,7 @@
     <div class="card border-0 shadow-sm">
         <div class="card-body d-flex flex-wrap gap-3 align-items-center">
             @if ($hasLogo)
-                <img src="{{ route('organisations.logo', $organisation->uid) }}" alt="{{ $organisation->name }} logo" class="rounded border" style="width: 72px; height: 72px; object-fit: contain;">
+                <img src="{{ \Iquesters\Organisation\Support\OrganisationProfile::logoUrl($organisation) }}" alt="{{ $organisation->name }} logo" class="rounded border" style="width: 72px; height: 72px; object-fit: contain;">
             @else
                 <span class="d-inline-flex align-items-center justify-content-center rounded bg-primary-subtle text-primary fs-3" style="width: 72px; height: 72px;">
                     {{ mb_strtoupper(mb_substr($organisation->name, 0, 1)) }}

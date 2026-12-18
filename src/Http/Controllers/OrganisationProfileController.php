@@ -73,8 +73,8 @@ class OrganisationProfileController extends Controller
                 'remove_logo' => false,
                 'remove_cover' => false,
                 // The pictures saved now, shown under their upload boxes (currentImage).
-                'logo_url' => ! empty($values[OrganisationProfile::LOGO]) ? route('organisations.logo', $organisation->uid) : null,
-                'cover_url' => ! empty($values[OrganisationProfile::COVER]) ? route('organisations.cover', $organisation->uid) : null,
+                'logo_url' => OrganisationProfile::logoUrl($organisation, $values[OrganisationProfile::LOGO] ?? ''),
+                'cover_url' => OrganisationProfile::coverUrl($organisation, $values[OrganisationProfile::COVER] ?? ''),
                 // What other modules ask (e.g. the kind of community), and is_community (shown for a community's page).
             ] + app(OrganisationQuestions::class)->values($organisation),
             'hasLogo' => ! empty($values[OrganisationProfile::LOGO]),
@@ -196,7 +196,7 @@ class OrganisationProfileController extends Controller
             // What other modules add (Join as member, Donate, Events…), for this viewer.
             'actions' => app(PublicPage::class)->actionsFor($organisation, auth()->user()),
             'sections' => app(PublicPage::class)->sectionsFor($organisation, auth()->user()),
-            'coverUrl' => $organisation->getMetaValue(OrganisationProfile::COVER) ? route('organisations.cover', $organisation->uid) : null,
+            'coverUrl' => OrganisationProfile::coverUrl($organisation),
         ]);
     }
 
