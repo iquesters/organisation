@@ -1,6 +1,6 @@
 @php
     $profile = \Iquesters\Organisation\Support\OrganisationProfile::class;
-    $logoUrl = ! empty($values[$profile::LOGO]) ? route('organisations.logo', $organisation->uid) : null;
+    $logoUrl = $profile::logoUrl($organisation, $values[$profile::LOGO] ?? '');
     $pageUrl = route('organisations.public', $organisation->uid);
     $value = fn (string $id) => trim((string) ($values[$id] ?? ''));
     $initial = mb_strtoupper(mb_substr($organisation->name, 0, 1));

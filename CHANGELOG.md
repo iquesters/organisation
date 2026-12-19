@@ -5,6 +5,47 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follo
 
 ## [Unreleased]
 
+### Fixed (19 Dec)
+- **Old links (ULIDs) are converted only while this module's uid migration has run**: not before `migrate`, and not after a rollback, when a redirect to the new uid found nothing (foundation `Uid::acceptLegacyFor()` with the migration's name).
+
+### Changed (17 Dec)
+- **The profile form is in steps down the left** (form schema `organisation-profile`, `layout: steps` + `stepsNav: side`, like the event form): About · Contact · Social links · Office bearers · Look and public page (logo, cover, page colour, the public page switch) · Terms and privacy; the optional ones say so. Editing, any step opens at once and Save is on each. Run `php artisan organisation:seed` to rebuild the form.
+- **The current logo and cover show in Edit profile**, under their upload boxes; a newly chosen picture shows instead until saved (QA-040; needs user-interface's `currentImage`). On shoz.in a community with no logo uploaded shows its first letter, as before.
+
+### Fixed (18 Dec, QA)
+- **A changed logo or cover shows at once.** Their addresses were the same before and after a change while browsers keep the picture for an hour, so the old one stayed (found in the host UI test). They now end in `?v=` and a tag of the stored file's name: `OrganisationProfile::logoUrl()` / `coverUrl()`, used by Edit profile, the profile pages, the public page and the public API (`logo_url`, `cover_url`).
+- **Texts stop at their limit with a counter** (QA-036): About (5000), the tagline and the other texts of the profile form can't be typed past their limit, with *120 / 5000* under them (form key `showCount`, user-interface). Rich text for About: later.
+
+### Fixed (17 Dec, QA)
+- **Links without https://** (QA-035): website, social and policy links typed as `fb.com/ourclub` or `www.club.org` are saved with `https://`; a social link's `http://` becomes `https://`. They are text boxes now (the browser refused them as web addresses), with the web-address keyboard on phones.
+
+### Fixed (16-17 Dec, QA)
+- **A new team saves with nobody ticked** (was *The user uids field must be an array.*): an empty or false "Members of the team" is no members.
+- **Add person, saved empty:** *Choose the organisation.* and *Choose their role.* instead of raw messages; its help says new accounts sign in with a code sent to their email, or with Google (not "Forgot password").
+
+
+### Fixed (review of #17, issue #19)
+- **The limit of 10 started organisations per person holds** when several Start hosting requests arrive together: counted again inside the transaction, with the person's row locked.
+- **Start hosting's form is written only when it changed** (review of #18): `syncStart()` compares the stored schema as data, not as a string (MySQL keeps a JSON column in its own spacing and key order), so a GET of `/start` no longer rewrites it every time.
+
+### Added
+- **Setting `personal_hosting`** (on by default): off, **Start hosting** has no *Just me*: it asks the organisation's name (*Name of your organisation*) and what other modules ask (e.g. the kind of community, then always shown and required where the module says so), and refuses `host_type` personal. Pages made before stay as they are. The form follows the setting the next time `/start` opens (`OrganisationForms::syncStart()`); only super-admins change settings.
+- **Other modules add items to the Organisation menu** (`Support\OrganisationMenu`, a singleton): a module adds sidebar entries (`add($id, $entries or a callable, $order)`, an entry's `table` is a table schema's slug), written after the module's own items on `organisation:seed` (`OrganisationSeeder::sidebar()`) and again by `OrganisationMenu::sync()` when the module's setting changes; items no longer added are hidden. The community module puts Members, Applications and Membership form there when its setting `organisation_menu` is on. `OrganisationSeeder::MODULE_NAME` and `SIDEBAR` are public.
+
+### Changed
+- **Organisation, team and role uids are UUIDv7.** New rows get a UUIDv7 (`Uid::make()`, needs foundation with `Support\Uid`). The migration `2026_12_09_000002_…_uids_to_uuid7` converts the rows there are: each old ULID becomes its UUIDv7 by a fixed rule (the same 128 bits with the version and variant set, so the time order is kept) and is kept in a new `legacy_uid` column; `uid` becomes 36 characters wide. Nothing is deleted and it can run again. Old links and API calls with ULIDs keep working: the routes take both (`Uid::PATTERN`) and foundation's `ConvertLegacyUids` sends a page to its new address (301) or converts the call in place.
+
+### Added
+- **Other modules ask their questions on the organisation's forms** (`Support\OrganisationQuestions`, a singleton like `PublicPage`): a module adds a question (`add($id, ['field', 'rules', 'value', 'save', 'required_on_start'])`) and it shows on **Start hosting** when *A community* is chosen (required there when the module says so), on the **profile** form unless the page is one person's (`host_type` personal), and on the super-admins' **organisation** form. The answers are saved by the module's own callback; an empty answer keeps the one there is. The community module asks *What kind of community is it?* this way. A module that adds one rebuilds the forms in its seed (`OrganisationQuestions::syncForms()`).
+- Deleting or merging accounts (foundation `AccountLifecycle`, `Support\AccountData`): the only admin of an active organisation can't delete their account until someone else is admin; a deleted account's roles end; merging moves roles, the stronger kept where both accounts were in one organisation.
+- **Start hosting** (`/start`, route `host.start`, form schema `organisation-start-hosting`; setting `self_start`, off by default): a signed-in person chooses *Just me* or *A community*, names the page, and becomes its admin (organisation meta `host_type`: personal | community), then goes on to Manage events. Up to 10 pages per person; not public until its admin turns the page on.
+- **Setting `public_pages`** (on by default): off, `/o/{uid}` and `/explore/communities` go to the public site (foundation `public_site_url`) at the same path. Pictures, Terms / Privacy and the API stay on. Links to the public page (admin pages, API) point to the public site.
+- Tells foundation who is a host (an org-admin of an active organisation). Needs foundation 2.6.
+- **One organisation in the API gives its public page's buttons**: `GET /api/organisation/v1/public/organisations/{uid}` has `actions` (what other modules add to `/o/{uid}` for this viewer: Join as member or where their membership stands, Donate…), each `key`, `label`, `url`, `variant`, `note`. An app draws its own screen for a key it knows (`membership`, `donate`) and opens the url for the rest.
+- **A public list of communities**: `/explore/communities` (no sign-in) and `GET /api/organisation/v1/public/organisations` (`?q=`, `page`, `per_page`) plus `.../organisations/{uid}`, for the website and the apps. A custom page, not the generic table: cards with the colour band or cover, the logo, the tagline, place and founding year; search, "Load more", the first page in the HTML for search engines and shared links. Signed in (session or an app's Bearer token), cards say "You're a member". Who is in it: `Support\PublicOrganisations`. The module now declares its API in composer.json (`extra.platform.api`, prefix `organisation`).
+- **"Show in the public list of communities"** on the organisation profile (shown when the public page is on). **Off by default**: no organisation appears in the list after updating until its admins turn it on; turning the public page off takes it out of the list too. Stored as the `listed_publicly` profile meta; `OrganisationProfile::isListed()` / `setListed()`.
+- When the event module's `/explore/events` is installed, the two lists link to each other (Events | Communities).
+
 ### Fixed
 - **Every column header sorts**, by what the column shows (a status by its status, an amount by the amount, a date by the date), not only a few; **Shift-click sorts by several columns** (`?sort=status_label,-created_at`). Columns worked out per row (Your role; a team's Organisation) no longer show a sort arrow that did nothing. People and Teams ignored the header click before.
 

@@ -4,8 +4,9 @@ namespace Iquesters\Organisation\Support;
 
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
-use Illuminate\Support\Str;
+use Iquesters\Organisation\Http\Controllers\HostStartController;
 use Iquesters\Organisation\Models\OrganisationUserRole;
+use Iquesters\Foundation\Support\Uid;
 
 /**
  * The organisation module's form schemas (user-interface form engine). The
@@ -23,6 +24,8 @@ class OrganisationForms
 
     public const TEAM = 'organisation-team-details';
 
+    public const START = 'organisation-start-hosting';
+
     public static function syncAll(): void
     {
         self::upsert(self::DETAILS, 'Organisation', self::details());
@@ -30,6 +33,7 @@ class OrganisationForms
         self::upsert(self::PERSON_ROLE, 'Role in the organisation', self::personRole());
         self::upsert(self::PERSON_REMOVE, 'Remove from the organisation', self::personRemove());
         self::upsert(self::TEAM, 'Team', self::team());
+        self::upsert(self::START, 'Start hosting', self::start());
     }
 
     public static function roleOptions(): array
@@ -55,8 +59,77 @@ class OrganisationForms
                     ['value' => 'inactive', 'label' => 'Inactive (hidden from members)'],
                 ]],
                 ['id' => 'description', 'label' => 'Description', 'type' => 'textarea', 'rows' => 3, 'maxLength' => 2000],
+                // What other modules ask (e.g. the kind of community).
+                ...app(OrganisationQuestions::class)->fields(OrganisationQuestions::DETAILS),
             ],
         ];
+    }
+
+    /**
+     * Start hosting (/start): just me or a community, and the page's name. With
+     * personal_hosting off: an organisation only (no choice), its questions always asked.
+     */
+    public static function start(): array
+    {
+        $personal = HostStartController::personalHosting();
+        $questions = app(OrganisationQuestions::class)->fields(OrganisationQuestions::START);
+        if (! $personal) {
+            $questions = array_map(function (array $field) {
+                unset($field['showWhen']);
+
+                return $field;
+            }, $questions);
+        }
+
+        return [
+            'defaultFieldSize' => 12,
+            'submitButtonLabel' => 'Start hosting',
+            'modes' => ['create' => ['endpoint' => '/start', 'method' => 'POST']],
+            'fields' => [
+                ...($personal ? [
+                    ['id' => 'host_type', 'label' => "Who's hosting?", 'type' => 'radio', 'display' => 'buttons', 'required' => true, 'options' => [
+                        ['value' => 'personal', 'label' => 'Just me'],
+                        ['value' => 'community', 'label' => 'A community'],
+                    ]],
+                    ['id' => 'name', 'label' => 'Name of your page', 'type' => 'text', 'required' => true, 'maxLength' => 120,
+                        'placeholder' => 'e.g. Riverside Alumni Club',
+                        'helperText' => 'Shown on your page and your events. Just you: your own name is fine. You can change it later.'],
+                ] : [
+                    ['id' => 'name', 'label' => 'Name of your organisation', 'type' => 'text', 'required' => true, 'maxLength' => 120,
+                        'placeholder' => 'e.g. Riverside Alumni Club',
+                        'helperText' => 'Shown on its page and its events. You can change it later.'],
+                ]),
+                // What other modules ask a community (e.g. its kind): shown when "A community" is chosen.
+                ...$questions,
+            ],
+        ];
+    }
+
+    /** Start hosting's form again, when the setting changed it (Start hosting calls this). */
+    public static function syncStart(): void
+    {
+        if (! Schema::hasTable('form_schemas')) {
+            return;
+        }
+        $start = self::start();
+        // Compared as data: MySQL keeps a JSON column in its own spacing and key order, never the same string.
+        $stored = json_decode((string) DB::table('form_schemas')->where('slug', self::START)->value('schema'), true);
+        if (self::sorted($stored) !== self::sorted(json_decode(json_encode($start, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), true))) {
+            self::upsert(self::START, 'Start hosting', $start);
+        }
+    }
+
+    /** The same data with every object's keys in order, to compare JSON whatever its key order. */
+    private static function sorted(mixed $value): mixed
+    {
+        if (! is_array($value)) {
+            return $value;
+        }
+        if (! array_is_list($value)) {
+            ksort($value);
+        }
+
+        return array_map(self::sorted(...), $value);
     }
 
     /** Add someone by email: their account, or a new one when the email isn't registered. */
@@ -74,7 +147,7 @@ class OrganisationForms
                 ['id' => 'user_uid', 'label' => 'Existing account', 'type' => 'select', 'optionsFrom' => ['url' => '/organisation-people/options/users'],
                     'helperText' => 'Pick someone who has signed up, or leave it and type their email below.'],
                 ['id' => 'email', 'label' => 'Or their email', 'type' => 'email', 'maxLength' => 255,
-                    'helperText' => 'If nobody has signed up with this email, a new account is made (give the name); they sign in with Google or "Forgot password".'],
+                    'helperText' => 'If nobody has signed up with this email, a new account is made (give the name): they sign in with a code sent to this email, or with Google.'],
                 ['id' => 'name', 'label' => 'Name (for a new account)', 'type' => 'text', 'maxLength' => 255],
             ],
         ];
@@ -143,7 +216,7 @@ class OrganisationForms
 
         $existing = DB::table('form_schemas')->where('slug', $slug)->first(['uid', 'created_at']);
         DB::table('form_schemas')->updateOrInsert(['slug' => $slug], [
-            'uid' => $existing->uid ?? (string) Str::ulid(),
+            'uid' => $existing->uid ?? Uid::make(),
             'name' => $name,
             'description' => $name.' (organisation:seed rebuilds it)',
             'schema' => json_encode($schema, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),

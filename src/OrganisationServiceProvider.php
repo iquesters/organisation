@@ -2,9 +2,11 @@
 
 namespace Iquesters\Organisation;
 
+use Iquesters\Foundation\Security\HostAccess;
 use Iquesters\Foundation\Support\UserModelPatcher;
 use Iquesters\Foundation\System\Providers\BaseServiceProvider;
 use Iquesters\Organisation\Support\OrganisationContext;
+use Iquesters\Organisation\Support\OrganisationRoles;
 use Iquesters\Organisation\Support\OrganisationScopeResolver;
 use Iquesters\Organisation\Support\OrganisationSwitcher;
 use Iquesters\Organisation\Traits\HasOrganisations;
@@ -25,6 +27,10 @@ class OrganisationServiceProvider extends BaseServiceProvider
         // (user-interface shows the services tagged "header-widgets").
         // What other modules add to the public page (/o/{uid}): buttons and sections.
         $this->app->singleton(\Iquesters\Organisation\Support\PublicPage::class);
+        // What other modules ask about an organisation on its forms (e.g. community's kind of community).
+        $this->app->singleton(\Iquesters\Organisation\Support\OrganisationQuestions::class);
+        // Items other modules add to the Organisation menu (e.g. community's Members).
+        $this->app->singleton(\Iquesters\Organisation\Support\OrganisationMenu::class);
         $this->app->scoped(OrganisationContext::class);
         $this->app->scoped(OrganisationSwitcher::class);
         $this->app->tag([OrganisationSwitcher::class], 'header-widgets');
@@ -33,6 +39,17 @@ class OrganisationServiceProvider extends BaseServiceProvider
     public function boot(): void
     {
         parent::boot();
+
+        // Uids are UUIDv7 now (foundation Support\Uid): old links with their ULIDs still work.
+        \Iquesters\Foundation\Support\Uid::acceptLegacyFor('Iquesters\\Organisation\\Http\\Controllers', '2026_12_09_000002_organisation_uids_to_uuid7');
+
+        // Deleting or merging accounts (foundation AccountLifecycle): the only admin waits, roles end or move.
+        \Iquesters\Organisation\Support\AccountData::register();
+
+        // Who is a host (foundation's hosts-only site): an org-admin of an active organisation.
+        if (class_exists(HostAccess::class)) {
+            HostAccess::resolveUsing(fn ($user) => OrganisationRoles::adminOrganisationIds($user) !== []);
+        }
 
         // composer install/update: add HasOrganisations to the app's user model (idempotent).
         $this->onPackageDiscover(function () {

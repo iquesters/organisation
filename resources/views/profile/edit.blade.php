@@ -15,7 +15,7 @@
         <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
             <a href="{{ route('organisations.profile.show', $organisation->uid) }}" class="small text-decoration-none"><i class="fas fa-fw fa-arrow-left"></i> {{ $organisation->name }}</a>
             @if ($hasLogo)
-                <img src="{{ route('organisations.logo', $organisation->uid) }}" alt="Current logo" class="rounded border" style="width: 40px; height: 40px; object-fit: contain;">
+                <img src="{{ \Iquesters\Organisation\Support\OrganisationProfile::logoUrl($organisation) }}" alt="Current logo" class="rounded border" style="width: 40px; height: 40px; object-fit: contain;">
             @endif
         </div>
 
