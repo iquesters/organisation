@@ -41,7 +41,7 @@ class OrganisationServiceProvider extends BaseServiceProvider
         parent::boot();
 
         // Uids are UUIDv7 now (foundation Support\Uid): old links with their ULIDs still work.
-        \Iquesters\Foundation\Support\Uid::acceptLegacyFor('Iquesters\\Organisation\\Http\\Controllers');
+        \Iquesters\Foundation\Support\Uid::acceptLegacyFor('Iquesters\\Organisation\\Http\\Controllers', '2026_12_09_000002_organisation_uids_to_uuid7');
 
         // Deleting or merging accounts (foundation AccountLifecycle): the only admin waits, roles end or move.
         \Iquesters\Organisation\Support\AccountData::register();
