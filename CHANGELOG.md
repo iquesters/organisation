@@ -8,6 +8,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follo
 ### Fixed (19 Dec)
 - **Old links (ULIDs) are converted only while this module's uid migration has run**: not before `migrate`, and not after a rollback, when a redirect to the new uid found nothing (foundation `Uid::acceptLegacyFor()` with the migration's name).
 
+### Added (19 Dec)
+- **Whose data reports and dashboard numbers read** (`Support\ReportOrganisations`, given to foundation's `ReportScope`): the organisation chosen in the header when the person administers it, else every one they administer; one they only belong to: none of it. A super-admin chooses an organisation first (reports over all organisations come later).
+
 ### Changed (17 Dec)
 - **The profile form is in steps down the left** (form schema `organisation-profile`, `layout: steps` + `stepsNav: side`, like the event form): About · Contact · Social links · Office bearers · Look and public page (logo, cover, page colour, the public page switch) · Terms and privacy; the optional ones say so. Editing, any step opens at once and Save is on each. Run `php artisan organisation:seed` to rebuild the form.
 - **The current logo and cover show in Edit profile**, under their upload boxes; a newly chosen picture shows instead until saved (QA-040; needs user-interface's `currentImage`). On shoz.in a community with no logo uploaded shows its first letter, as before.

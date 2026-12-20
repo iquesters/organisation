@@ -2,6 +2,7 @@
 
 namespace Iquesters\Organisation;
 
+use Iquesters\Foundation\Reporting\ReportScope;
 use Iquesters\Foundation\Security\HostAccess;
 use Iquesters\Foundation\Support\UserModelPatcher;
 use Iquesters\Foundation\System\Providers\BaseServiceProvider;
@@ -9,6 +10,7 @@ use Iquesters\Organisation\Support\OrganisationContext;
 use Iquesters\Organisation\Support\OrganisationRoles;
 use Iquesters\Organisation\Support\OrganisationScopeResolver;
 use Iquesters\Organisation\Support\OrganisationSwitcher;
+use Iquesters\Organisation\Support\ReportOrganisations;
 use Iquesters\Organisation\Traits\HasOrganisations;
 
 class OrganisationServiceProvider extends BaseServiceProvider
@@ -49,6 +51,11 @@ class OrganisationServiceProvider extends BaseServiceProvider
         // Who is a host (foundation's hosts-only site): an org-admin of an active organisation.
         if (class_exists(HostAccess::class)) {
             HostAccess::resolveUsing(fn ($user) => OrganisationRoles::adminOrganisationIds($user) !== []);
+        }
+
+        // Whose data reports and dashboard numbers read (foundation Reporting).
+        if (class_exists(ReportScope::class)) {
+            ReportScope::resolveUsing(fn ($user) => ReportOrganisations::ids($user));
         }
 
         // composer install/update: add HasOrganisations to the app's user model (idempotent).
