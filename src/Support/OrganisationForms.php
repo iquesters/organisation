@@ -216,7 +216,7 @@ class OrganisationForms
 
         $existing = DB::table('form_schemas')->where('slug', $slug)->first(['uid', 'created_at']);
         DB::table('form_schemas')->updateOrInsert(['slug' => $slug], [
-            'uid' => $existing->uid ?? Uid::make(),
+            'uid' => $existing->uid ?? Uid::makeFor('form_schemas'),
             'name' => $name,
             'description' => $name.' (organisation:seed rebuilds it)',
             'schema' => json_encode($schema, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),

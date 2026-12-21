@@ -109,7 +109,7 @@ class OrganisationTables
         }
 
         DB::table('table_schemas')->updateOrInsert(['slug' => $slug], [
-            'uid' => $existing->uid ?? Uid::make(),
+            'uid' => $existing->uid ?? Uid::makeFor('table_schemas'),
             'name' => $name,
             'description' => $description,
             'schema' => json_encode($schema, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),

@@ -232,7 +232,7 @@ class OrganisationProfile
         $db = DB::table('form_schemas');
         $existing = (clone $db)->where('slug', self::FORM)->first(['uid', 'created_at']);
         DB::table('form_schemas')->updateOrInsert(['slug' => self::FORM], [
-            'uid' => $existing->uid ?? Uid::make(),
+            'uid' => $existing->uid ?? Uid::makeFor('form_schemas'),
             'name' => 'Organisation profile',
             'description' => 'Organisation profile edit form (organisation:seed rebuilds it)',
             'schema' => json_encode(self::formSchema(), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),

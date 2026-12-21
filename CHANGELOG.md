@@ -5,6 +5,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follo
 
 ## [Unreleased]
 
+### Fixed (review, 21 Dec)
+- **Needs user-interface 2.11** (`composer.json`): the release whose form and table schemas hold UUIDs, and the profile form's `currentImage`. Seeding before its migration has run works too: a form or table schema's uid fits its column (`Uid::makeFor()`).
+
 ### Fixed (19 Dec)
 - **Old links (ULIDs) are converted only while this module's uid migration has run**: not before `migrate`, and not after a rollback, when a redirect to the new uid found nothing (foundation `Uid::acceptLegacyFor()` with the migration's name).
 
