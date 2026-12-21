@@ -12,14 +12,17 @@ use Iquesters\Organisation\Models\OrganisationUserRole;
  * This module's part when someone deletes their account or merges two (foundation
  * AccountLifecycle, run by user-management):
  *   - blocker: the only admin of an active organisation (someone else must be made admin);
- *   - eraser:  their memberships and roles in organisations end (the organisations stay);
- *   - mover:   memberships and roles move to the kept account; in an organisation where
+ *   - eraser:  their memberships, roles and teams end (the organisations stay);
+ *   - mover:   memberships, roles and teams move to the kept account; in an organisation where
  *              both have one, the stronger role stays (organisation admin over member).
  */
 final class AccountData
 {
     /** Who belongs to which organisation (one row each); roles are kept per membership. */
     private const MEMBERSHIPS = 'model_has_organisations';
+
+    /** Who is in which team. */
+    private const TEAMS = 'model_has_teams';
 
     public static function register(): void
     {
@@ -59,6 +62,7 @@ final class AccountData
     {
         $type = self::type();
         OrganisationUserRole::query()->where('user_id', $userId)->where('user_type', $type)->delete();
+        DB::table(self::TEAMS)->where('model_id', $userId)->where('model_type', $type)->delete();
         DB::table(self::MEMBERSHIPS)->where('model_id', $userId)->where('model_type', $type)->delete();
     }
 
@@ -86,6 +90,10 @@ final class AccountData
             }
             $role->delete();
         }
+        foreach (DB::table(self::TEAMS)->where('model_id', $from)->where('model_type', $type)->pluck('team_id') as $teamId) {
+            DB::table(self::TEAMS)->insertOrIgnore(['team_id' => $teamId, 'model_id' => $to, 'model_type' => $type]);
+        }
+        DB::table(self::TEAMS)->where('model_id', $from)->where('model_type', $type)->delete();
         // Its roles are moved or folded in: the old account's memberships go.
         DB::table(self::MEMBERSHIPS)->where('model_id', $from)->where('model_type', $type)->delete();
 

@@ -7,6 +7,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follo
 
 ### Fixed (review, 21 Dec)
 - **Needs user-interface 2.11** (`composer.json`): the release whose form and table schemas hold UUIDs, and the profile form's `currentImage`. Seeding before its migration has run works too: a form or table schema's uid fits its column (`Uid::makeFor()`).
+- **Teams follow an account** (`Support\AccountData`): merging two accounts moves the old one's teams to the account kept (each once), and deleting an account takes it out of its teams. Before, the old account stayed listed and the kept one was missing.
 
 ### Fixed (19 Dec)
 - **Old links (ULIDs) are converted only while this module's uid migration has run**: not before `migrate`, and not after a rollback, when a redirect to the new uid found nothing (foundation `Uid::acceptLegacyFor()` with the migration's name).

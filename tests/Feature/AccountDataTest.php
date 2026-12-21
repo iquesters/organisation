@@ -4,8 +4,10 @@ namespace Iquesters\Organisation\Tests\Feature;
 
 use Illuminate\Support\Facades\DB;
 use Iquesters\Foundation\Support\AccountLifecycle;
+use Iquesters\Foundation\Support\Uid;
 use Iquesters\Organisation\Models\Organisation;
 use Iquesters\Organisation\Models\OrganisationUserRole;
+use Iquesters\Organisation\Models\Team;
 use Iquesters\Organisation\Support\OrganisationRoles;
 use Iquesters\Organisation\Tests\TestCase;
 
@@ -51,5 +53,25 @@ class AccountDataTest extends TestCase
         $this->assertSame(0, OrganisationUserRole::query()->where('user_id', $keep->id)->count());
         $this->assertSame(0, DB::table('model_has_organisations')->where('model_id', $keep->id)->count());
         $this->assertNotNull(Organisation::query()->find($club->id));
+    }
+
+    public function test_merging_moves_the_teams_and_deleting_leaves_them(): void
+    {
+        $club = $this->makeOrganisation('Club');
+        [$old, $keep] = [$this->makeUser(), $this->makeUser()];
+        OrganisationRoles::join($old, $club, OrganisationUserRole::ROLE_MEMBER);
+        OrganisationRoles::join($keep, $club, OrganisationUserRole::ROLE_MEMBER);
+        $team = fn (string $name) => Team::query()->create(['uid' => Uid::make(), 'name' => $name, 'description' => $name, 'status' => 'active']);
+        [$committee, $both] = [$team('Committee'), $team('Both')];
+        $committee->users()->attach($old->id);
+        $both->users()->attach([$old->id, $keep->id]);
+        $in = fn ($user) => DB::table('model_has_teams')->where('model_id', $user->id)->orderBy('team_id')->pluck('team_id')->map(fn ($id) => (int) $id)->all();
+
+        AccountLifecycle::move($old->id, $keep->id);
+        $this->assertSame([[], [$committee->id, $both->id]], [$in($old), $in($keep)]);
+
+        AccountLifecycle::erase($keep->id);
+        $this->assertSame([], $in($keep));
+        $this->assertNotNull($committee->fresh());
     }
 }
