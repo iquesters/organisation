@@ -7,7 +7,6 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Iquesters\Foundation\Support\UserModel;
 use Iquesters\Foundation\System\Http\ApiResponse;
@@ -15,6 +14,7 @@ use Iquesters\Foundation\System\Traits\Loggable;
 use Iquesters\Organisation\Models\Organisation;
 use Iquesters\Organisation\Models\Team;
 use Iquesters\Organisation\Support\OrganisationAccess;
+use Iquesters\Foundation\Support\Uid;
 
 /**
  * Teams of an organisation: the generic table (organisation-team-table,
@@ -110,7 +110,7 @@ class OrganisationTeamController extends Controller
 
         $team = DB::transaction(function () use ($data, $organisation, $request) {
             $team = Team::create([
-                'uid' => (string) Str::ulid(),
+                'uid' => Uid::make(),
                 'name' => $data['name'],
                 'description' => $data['description'] ?? '',
                 'status' => $data['status'] ?? 'active',
@@ -167,13 +167,20 @@ class OrganisationTeamController extends Controller
 
     private function validated(Request $request): array
     {
+        // "Members of the team" with none ticked (or none to tick yet, a new team) comes as an empty
+        // string or false, not a list: that is no members, not a mistake. One uid alone: a list of one.
+        if ($request->has('user_uids') && ! is_array($request->input('user_uids'))) {
+            $one = $request->input('user_uids');
+            $request->merge(['user_uids' => is_string($one) && $one !== '' && ! in_array(strtolower($one), ['0', 'false', 'off', 'on'], true) ? [$one] : []]);
+        }
+
         return $request->validate([
             'organisation_id' => ['required', 'integer', Rule::in(OrganisationAccess::adminOrganisationIds($request->user()))],
             'name' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string', 'max:2000'],
             'status' => ['nullable', 'in:active,inactive'],
             'user_uids' => ['sometimes', 'nullable', 'array'],
-            'user_uids.*' => ['string', 'max:26'],
+            'user_uids.*' => ['string', 'max:36'],
         ], ['organisation_id.in' => "You don't manage this organisation."]);
     }
 

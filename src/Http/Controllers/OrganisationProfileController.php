@@ -8,13 +8,16 @@ use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Validation\Rule;
 use Illuminate\View\View;
+use Iquesters\Foundation\Support\PublicSite;
 use Iquesters\Foundation\System\Traits\Loggable;
 use Iquesters\Organisation\Models\Organisation;
 use Iquesters\Organisation\Support\OrganisationAccess;
+use Iquesters\Organisation\Support\OrganisationContext;
 use Iquesters\Organisation\Support\OrganisationPolicies;
 use Iquesters\Organisation\Support\OrganisationProfile;
+use Iquesters\Organisation\Support\OrganisationQuestions;
+use Iquesters\Organisation\Support\PublicPage;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
@@ -39,7 +42,7 @@ class OrganisationProfileController extends Controller
             'canEdit' => OrganisationAccess::canAdminister($request->user(), $organisation),
             'isPublic' => OrganisationProfile::isPublic($organisation),
             // The public page's full address (copy link), and the Terms / Privacy links.
-            'publicUrl' => route('organisations.public', $organisation->uid),
+            'publicUrl' => PublicSite::route('organisations.public', $organisation->uid),
             'policies' => collect(OrganisationPolicies::KINDS)->map(fn ($meta, $kind) => [
                 'label' => $meta['label'],
                 'url' => ($url = OrganisationPolicies::url($organisation, $kind)) ? url($url) : null,
@@ -66,9 +69,14 @@ class OrganisationProfileController extends Controller
             ] + collect(OrganisationProfile::fields())->mapWithKeys(fn ($f) => [$f['id'] => $values[$f['id']] ?? ''])->all() + [
                 'office_bearers' => $organisation->officeBearers()->get()->map->only(['id', 'title', 'name', 'email', 'phone', 'is_public'])->all(),
                 'public_page' => ($values[OrganisationProfile::PUBLIC_PAGE] ?? '0') === '1',
+                'listed' => ($values[OrganisationProfile::LISTED] ?? '0') === '1',
                 'remove_logo' => false,
                 'remove_cover' => false,
-            ],
+                // The pictures saved now, shown under their upload boxes (currentImage).
+                'logo_url' => OrganisationProfile::logoUrl($organisation, $values[OrganisationProfile::LOGO] ?? ''),
+                'cover_url' => OrganisationProfile::coverUrl($organisation, $values[OrganisationProfile::COVER] ?? ''),
+                // What other modules ask (e.g. the kind of community), and is_community (shown for a community's page).
+            ] + app(OrganisationQuestions::class)->values($organisation),
             'hasLogo' => ! empty($values[OrganisationProfile::LOGO]),
         ]);
     }
@@ -77,6 +85,12 @@ class OrganisationProfileController extends Controller
     public function update(Request $request, string $organisationUid): RedirectResponse|JsonResponse
     {
         $organisation = $this->findForAdmin($request, $organisationUid);
+        // Links typed without https:// ("fb.com/ourclub") get it.
+        foreach (OrganisationProfile::fields() as $field) {
+            if ($field['type'] === 'url' && $request->has($field['id'])) {
+                $request->merge([$field['id'] => OrganisationProfile::normaliseLink($field['id'], $request->input($field['id']))]);
+            }
+        }
 
         $rules = [
             'logo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
@@ -84,6 +98,7 @@ class OrganisationProfileController extends Controller
             'cover' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
             'remove_cover' => ['nullable', 'boolean'],
             'public_page' => ['nullable', 'boolean'],
+            'listed' => ['nullable', 'boolean'],
             'office_bearers' => ['nullable', 'array', 'max:30'],
             'office_bearers.*.title' => ['nullable', 'string', 'max:100'],
             'office_bearers.*.name' => ['nullable', 'string', 'max:255'],
@@ -96,6 +111,9 @@ class OrganisationProfileController extends Controller
             $rules[$field['id']] = $field['rules'];
             $attributes[$field['id']] = $field['label'];
         }
+        $questions = app(OrganisationQuestions::class);
+        $rules += $questions->rules();
+        $attributes += $questions->attributes();
         $validated = $request->validate($rules, [], $attributes);
 
         $userId = (int) $request->user()->id;
@@ -110,6 +128,12 @@ class OrganisationProfileController extends Controller
             $request->boolean('remove_cover'),
         );
         OrganisationProfile::saveOfficeBearers($organisation, (array) ($validated['office_bearers'] ?? []));
+        // A community's answers (e.g. its kind); one person's page isn't asked.
+        if (OrganisationQuestions::isCommunity($organisation)) {
+            $questions->save($organisation, $validated, $userId);
+        }
+        // Listed only with the public page on (a list entry must open a page).
+        OrganisationProfile::setListed($organisation, $request->boolean('public_page') && $request->boolean('listed'), $userId);
 
         static::logInfo('Organisation profile updated', ['organisation' => $organisation->uid, 'user_id' => $userId]);
 
@@ -147,7 +171,7 @@ class OrganisationProfileController extends Controller
     }
 
     /** /o/{uid}: no sign-in. Contact details of office bearers are never shown here. */
-    public function publicShow(string $key): View|\Illuminate\Http\RedirectResponse
+    public function publicShow(string $key): View|RedirectResponse
     {
         $organisation = Organisation::query()->where('uid', $key)->first();
         if (! $organisation) {
@@ -159,7 +183,7 @@ class OrganisationProfileController extends Controller
         }
         abort_unless(OrganisationProfile::isPublic($organisation), 404);
         // Signing up from here: the membership page has this organisation chosen.
-        app(\Iquesters\Organisation\Support\OrganisationContext::class)->rememberVisit($organisation);
+        app(OrganisationContext::class)->rememberVisit($organisation);
 
         return view('organisation::profile.public', [
             'organisation' => $organisation,
@@ -170,14 +194,14 @@ class OrganisationProfileController extends Controller
             // Applicants read them before joining.
             'policyLinks' => OrganisationPolicies::links($organisation),
             // What other modules add (Join as member, Donate, Events…), for this viewer.
-            'actions' => app(\Iquesters\Organisation\Support\PublicPage::class)->actionsFor($organisation, auth()->user()),
-            'sections' => app(\Iquesters\Organisation\Support\PublicPage::class)->sectionsFor($organisation, auth()->user()),
-            'coverUrl' => $organisation->getMetaValue(OrganisationProfile::COVER) ? route('organisations.cover', $organisation->uid) : null,
+            'actions' => app(PublicPage::class)->actionsFor($organisation, auth()->user()),
+            'sections' => app(PublicPage::class)->sectionsFor($organisation, auth()->user()),
+            'coverUrl' => OrganisationProfile::coverUrl($organisation),
         ]);
     }
 
     /** The organisation's own Terms / Privacy text (public: applicants read it before joining). */
-    public function policy(string $organisationUid, string $kind): View|\Illuminate\Http\RedirectResponse
+    public function policy(string $organisationUid, string $kind): View|RedirectResponse
     {
         abort_unless(array_key_exists($kind, OrganisationPolicies::KINDS), 404);
         $organisation = $this->find($organisationUid);

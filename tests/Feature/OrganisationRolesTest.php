@@ -150,6 +150,12 @@ class OrganisationRolesTest extends TestCase
             'organisation_id' => $organisation->id, 'name' => 'Reunion committee', 'user_uids' => [$person->uid, $outsider->uid],
         ])->assertOk()->assertJsonPath('data.people', 1);
         $this->getJson("/organisation-teams/options/people?team={$uid}")->assertOk()->assertJsonCount(1, 'data');
+
+        // A new team with nobody ticked: the form sends no list (an empty string, or false): saved, no members.
+        foreach (['', false, 'false'] as $none) {
+            $this->postJson('/organisation-teams', ['organisation_id' => $organisation->id, 'name' => 'Committee '.json_encode($none), 'user_uids' => $none])
+                ->assertCreated()->assertJsonPath('data.people', 0);
+        }
     }
 
     public function test_an_org_admin_edits_their_organisation_but_not_its_status(): void

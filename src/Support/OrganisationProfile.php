@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Iquesters\Foundation\Support\Uid;
 use Iquesters\Organisation\Models\Organisation;
 
 /**
@@ -22,6 +23,13 @@ class OrganisationProfile
 
     /** meta_key: whether the public page is on ("1"). */
     public const PUBLIC_PAGE = 'public_page';
+
+    /**
+     * meta_key: whether the organisation is in the public list of communities ("1"), on
+     * /explore/communities and in the apps. Off unless an admin turns it on (an update must
+     * never put an organisation in a public directory by itself), and only with the public page on.
+     */
+    public const LISTED = 'listed_publicly';
 
     /** meta_key: the logo's path on the private disk. */
     public const LOGO = 'logo_path';
@@ -70,13 +78,42 @@ class OrganisationProfile
         return ['about' => 'About', 'contact' => 'Contact', 'social' => 'Social links', 'look' => 'Public page colour', 'policies' => 'Terms and privacy'];
     }
 
+    /** What a link field shows before anything is typed (https:// may be left out). */
+    private const LINK_PLACEHOLDERS = [
+        'website' => 'yourclub.org', 'facebook' => 'facebook.com/yourpage', 'instagram' => 'instagram.com/yourpage',
+        'linkedin' => 'linkedin.com/company/yourpage', 'x' => 'x.com/yourpage', 'youtube' => 'youtube.com/@yourchannel',
+        'terms_url' => 'yourclub.org/terms', 'privacy_url' => 'yourclub.org/privacy',
+    ];
+
+    /**
+     * A link as typed: "fb.com/page" or "www.x.com/page" gets https://; a social link's
+     * http:// becomes https:// (they only take https). Blank stays blank.
+     */
+    public static function normaliseLink(string $id, mixed $value): mixed
+    {
+        if (! is_string($value) || ($value = trim($value)) === '') {
+            return $value;
+        }
+        if (! preg_match('#^[a-z][a-z0-9+.-]*://#i', $value)) {
+            $value = 'https://'.ltrim($value, '/');
+        }
+        $field = collect(self::fields())->firstWhere('id', $id);
+        if (($field['group'] ?? null) === 'social') {
+            $value = preg_replace('#^http://#i', 'https://', $value);
+        }
+
+        return $value;
+    }
+
     /** Form schema slug of the profile's edit form. */
     public const FORM = 'organisation-profile';
 
     /**
-     * The edit form (user-interface form engine): sections About / Contact /
-     * Social links / Office bearers (a repeater) / Logo and public page. Posts
-     * JSON to PUT /organisations/{uid}/profile. organisation:seed rebuilds it.
+     * The edit form (user-interface form engine), in steps down the left (each step opens
+     * at once: the profile is only ever edited, and Save is on every step): About · Contact ·
+     * Social links · Office bearers (a repeater) · Look and public page (logo, cover, colour,
+     * the public page switch) · Terms and privacy. Posts JSON to PUT /organisations/{uid}/profile.
+     * organisation:seed rebuilds it.
      */
     public static function formSchema(): array
     {
@@ -87,33 +124,52 @@ class OrganisationProfile
             'look' => 'The colour of the band and the buttons on the public page.',
             'policies' => 'What members agree to when they apply. Give a link or write the text; leave both empty to use the platform ones. Change the version when they change.',
         ];
-        $fields = [];
-        foreach (self::groups() as $group => $title) {
-            $fields[] = ['id' => 'section_'.$group, 'type' => 'section', 'label' => $title, 'description' => $descriptions[$group]];
+        // Each group's section (its own step, unless given one) and fields.
+        $group = function (string $group, array $section = []) use ($descriptions): array {
+            $fields = [array_merge(['id' => 'section_'.$group, 'type' => 'section', 'label' => self::groups()[$group], 'description' => $descriptions[$group], 'step' => $group], $section)];
+            if ($group === 'about') {
+                // What other modules ask (e.g. the kind of community), for a community's page.
+                array_push($fields, ...app(OrganisationQuestions::class)->fields(OrganisationQuestions::PROFILE));
+            }
             foreach (self::fields() as $field) {
                 if ($field['group'] !== $group) {
                     continue;
                 }
+                // A link is typed as text (the browser would refuse "fb.com/…"); saving adds https://.
+                $url = $field['type'] === 'url';
+                // Texts stop at their limit (the rule's max:N), the longer ones with a counter.
+                $max = collect($field['rules'])->first(fn ($rule) => is_string($rule) && str_starts_with($rule, 'max:'));
+                $max = $max && in_array($field['type'], ['text', 'textarea'], true) ? (int) substr($max, 4) : null;
                 $fields[] = array_filter([
                     'id' => $field['id'],
                     'label' => $field['label'],
-                    'type' => $field['type'],
+                    'type' => $url ? 'text' : $field['type'],
+                    'inputmode' => $url ? 'url' : null,
+                    'autocomplete' => $url ? 'url' : null,
+                    'maxLength' => $url ? 2048 : $max,
+                    'showCount' => $max && ($field['type'] === 'textarea' || $max <= 200) ? true : null,
                     'rows' => $field['type'] === 'textarea' ? (in_array($field['id'], ['about', 'terms_text', 'privacy_text'], true) ? 6 : 3) : null,
-                    'placeholder' => $field['placeholder'] ?? ($field['type'] === 'url' ? 'https://' : null),
+                    'placeholder' => $field['placeholder'] ?? ($url ? self::LINK_PLACEHOLDERS[$field['id']] ?? 'example.com' : null),
                     'helperText' => $field['helperText'] ?? null,
                 ], fn ($v) => $v !== null);
             }
-        }
+
+            return $fields;
+        };
 
         return [
             'defaultFieldSize' => 'auto',
             'submitButtonLabel' => 'Save profile',
+            'layout' => 'steps',
+            'stepsNav' => 'side',
             'modes' => [
                 'edit' => ['endpoint' => '/organisations/{uid}/profile', 'method' => 'PUT', 'allowDelete' => false],
             ],
             'fields' => [
-                ...$fields,
-                ['id' => 'section_bearers', 'type' => 'section', 'label' => 'Office bearers', 'description' => 'In the order they should appear. Email and phone are shown to members only.'],
+                ...$group('about'),
+                ...$group('contact'),
+                ...$group('social', ['optional' => true]),
+                ['id' => 'section_bearers', 'type' => 'section', 'label' => 'Office bearers', 'description' => 'In the order they should appear. Email and phone are shown to members only.', 'step' => 'bearers', 'optional' => true],
                 [
                     'id' => 'office_bearers',
                     'label' => 'Office bearers',
@@ -127,14 +183,44 @@ class OrganisationProfile
                         ['id' => 'is_public', 'label' => 'On the public page', 'type' => 'checkbox'],
                     ],
                 ],
-                ['id' => 'section_page', 'type' => 'section', 'label' => 'Logo, cover and public page', 'description' => 'The public page shows the details and the office bearers ticked above, never their contact details.'],
-                ['id' => 'logo', 'label' => 'Logo', 'type' => 'file', 'accept' => '.jpg,.jpeg,.png,.webp', 'helperText' => 'JPG, PNG or WEBP, up to 2 MB.'],
+                // One step: the logo and cover, the page's colour, then whether the page is public.
+                ['id' => 'section_page', 'type' => 'section', 'label' => 'Logo and cover', 'description' => 'How your organisation looks on its pages and events.', 'step' => 'page', 'stepLabel' => 'Look and public page'],
+                ['id' => 'logo', 'label' => 'Logo', 'type' => 'file', 'accept' => '.jpg,.jpeg,.png,.webp', 'currentImage' => 'logo_url', 'helperText' => 'JPG, PNG or WEBP, up to 2 MB.'],
                 ['id' => 'remove_logo', 'label' => 'Remove the current logo', 'type' => 'checkbox'],
-                ['id' => 'cover', 'label' => 'Cover image', 'type' => 'file', 'accept' => '.jpg,.jpeg,.png,.webp', 'helperText' => 'The wide picture at the top of the public page (e.g. the school building). Landscape, about 1600 × 500; JPG, PNG or WEBP, up to 4 MB. None: a colour band.'],
+                ['id' => 'cover', 'label' => 'Cover image', 'type' => 'file', 'accept' => '.jpg,.jpeg,.png,.webp', 'currentImage' => 'cover_url', 'currentImageShape' => 'wide', 'helperText' => 'The wide picture at the top of the public page (e.g. the school building). Landscape, about 1600 × 500; JPG, PNG or WEBP, up to 4 MB. None: a colour band.'],
                 ['id' => 'remove_cover', 'label' => 'Remove the current cover image', 'type' => 'checkbox'],
+                ...$group('look', ['step' => 'page']),
+                ['id' => 'section_public', 'type' => 'section', 'label' => 'Public page', 'description' => 'The public page shows the details and the office bearers ticked as public, never their contact details.', 'step' => 'page'],
                 ['id' => 'public_page', 'label' => 'Public page (anyone can see the profile)', 'type' => 'checkbox', 'helperText' => 'Its link is on the profile page, with Copy link.'],
+                ['id' => 'listed', 'label' => 'Show in the public list of communities', 'type' => 'checkbox',
+                    'helperText' => 'People browsing the website or the app find you there. Off: only people with the link find your page.',
+                    'showWhen' => ['field' => 'public_page', 'equals' => true]],
+                ...$group('policies', ['optional' => true]),
             ],
         ];
+    }
+
+    /**
+     * The logo's address, or null. It ends in ?v= and a short tag of the stored file's
+     * name (a new upload gets a new name), so a changed logo shows at once although
+     * the picture is kept in browsers for an hour. $path: the stored path when known.
+     */
+    public static function logoUrl(Organisation $organisation, ?string $path = null): ?string
+    {
+        return self::imageUrl($organisation, 'organisations.logo', $path ?? $organisation->getMetaValue(self::LOGO));
+    }
+
+    /** The cover's address, or null; versioned as logoUrl(). */
+    public static function coverUrl(Organisation $organisation, ?string $path = null): ?string
+    {
+        return self::imageUrl($organisation, 'organisations.cover', $path ?? $organisation->getMetaValue(self::COVER));
+    }
+
+    private static function imageUrl(Organisation $organisation, string $route, mixed $path): ?string
+    {
+        return is_string($path) && $path !== ''
+            ? route($route, ['organisationUid' => $organisation->uid, 'v' => substr(md5($path), 0, 8)])
+            : null;
     }
 
     public static function syncForm(): void
@@ -146,7 +232,7 @@ class OrganisationProfile
         $db = DB::table('form_schemas');
         $existing = (clone $db)->where('slug', self::FORM)->first(['uid', 'created_at']);
         DB::table('form_schemas')->updateOrInsert(['slug' => self::FORM], [
-            'uid' => $existing->uid ?? (string) Str::ulid(),
+            'uid' => $existing->uid ?? Uid::makeFor('form_schemas'),
             'name' => 'Organisation profile',
             'description' => 'Organisation profile edit form (organisation:seed rebuilds it)',
             'schema' => json_encode(self::formSchema(), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
@@ -179,6 +265,22 @@ class OrganisationProfile
     {
         return $organisation->status === 'active'
             && $organisation->getMetaValue(self::PUBLIC_PAGE) === '1';
+    }
+
+    /** In the public list of communities: the public page on, and the admins chose to be listed. */
+    public static function isListed(Organisation $organisation): bool
+    {
+        return self::isPublic($organisation)
+            && $organisation->getMetaValue(self::LISTED) === '1';
+    }
+
+    /** The "show in the public list" switch (see LISTED). */
+    public static function setListed(Organisation $organisation, bool $listed, int $userId): void
+    {
+        $organisation->metas()->updateOrCreate(
+            ['meta_key' => self::LISTED],
+            ['meta_value' => $listed ? '1' : '0', 'status' => 'active', 'updated_by' => $userId]
+        );
     }
 
     /** Save the details (blank removes a value), the logo and the public page switch. */

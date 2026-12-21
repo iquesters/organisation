@@ -2,13 +2,13 @@
 
 namespace Iquesters\Organisation\Database\Seeders;
 
-use Illuminate\Support\Facades\DB;
 use Iquesters\Foundation\Models\Module;
 use Iquesters\Organisation\Http\Controllers\OrganisationController;
 use Iquesters\Organisation\Http\Controllers\OrganisationPeopleController;
 use Iquesters\Organisation\Http\Controllers\OrganisationTeamController;
 use Iquesters\Foundation\Database\Seeders\BaseSeeder;
 use Iquesters\Organisation\Support\OrganisationForms;
+use Iquesters\Organisation\Support\OrganisationMenu;
 use Iquesters\Organisation\Support\OrganisationProfile;
 use Iquesters\Organisation\Support\OrganisationRoles;
 use Iquesters\Organisation\Support\OrganisationTables;
@@ -19,43 +19,51 @@ class OrganisationSeeder extends BaseSeeder
     /** People and roles, Teams: super-admins and org-admins (who hold the "admin" menu role). */
     public const MANAGE_PEOPLE_PERMISSION = 'manage-organisation-people';
 
-    protected string $moduleName = 'organisation';
+    public const MODULE_NAME = 'organisation';
+
+    protected string $moduleName = self::MODULE_NAME;
 
     protected string $description = 'organisation module';
 
+    /**
+     * The module's own sidebar. Other modules add theirs after it (OrganisationMenu);
+     * "table" is a table schema's slug, linked by its uid when written (sidebar()).
+     */
+    public const SIDEBAR = [
+        [
+            'key' => 'mine',
+            'icon' => 'fas fa-id-card',
+            'label' => 'My organisation',
+            // The profile of the organisation the user works in (header switcher).
+            'route' => 'organisations.mine',
+        ],
+        // These three open their tables directly (run() adds the table uid), so the
+        // sidebar marks them on the list page. The old routes redirect there too.
+        [
+            'icon' => 'fas fa-building-columns',
+            'label' => 'All Organisations',
+            'permission' => 'view-organisations',
+            'table' => OrganisationController::TABLE,
+        ],
+        [
+            'key' => 'people',
+            'icon' => 'fas fa-users',
+            'label' => 'People and roles',
+            'permission' => self::MANAGE_PEOPLE_PERMISSION,
+            'table' => OrganisationPeopleController::TABLE,
+        ],
+        [
+            'key' => 'teams',
+            'icon' => 'fas fa-users-cog',
+            'label' => 'Teams',
+            'permission' => self::MANAGE_PEOPLE_PERMISSION,
+            'table' => OrganisationTeamController::TABLE,
+        ],
+    ];
+
     protected array $metas = [
         'module_icon' => 'fas fa-building',
-        'module_sidebar_menu' => [
-            [
-                'key' => 'mine',
-                'icon' => 'fas fa-id-card',
-                'label' => 'My organisation',
-                // The profile of the organisation the user works in (header switcher).
-                'route' => 'organisations.mine',
-            ],
-            // These three open their tables directly (run() adds the table uid), so the
-            // sidebar marks them on the list page. The old routes redirect there too.
-            [
-                'icon' => 'fas fa-building-columns',
-                'label' => 'All Organisations',
-                'permission' => 'view-organisations',
-                'table' => OrganisationController::TABLE,
-            ],
-            [
-                'key' => 'people',
-                'icon' => 'fas fa-users',
-                'label' => 'People and roles',
-                'permission' => self::MANAGE_PEOPLE_PERMISSION,
-                'table' => OrganisationPeopleController::TABLE,
-            ],
-            [
-                'key' => 'teams',
-                'icon' => 'fas fa-users-cog',
-                'label' => 'Teams',
-                'permission' => self::MANAGE_PEOPLE_PERMISSION,
-                'table' => OrganisationTeamController::TABLE,
-            ],
-        ],
+        'module_sidebar_menu' => self::SIDEBAR,
     ];
 
     /**
@@ -70,19 +78,18 @@ class OrganisationSeeder extends BaseSeeder
         OrganisationForms::syncAll();
         OrganisationTables::syncAll();
 
-        $menu = $this->metas['module_sidebar_menu'];
-        foreach ($menu as $i => $item) {
-            if (isset($item['table'])) {
-                $uid = DB::table('table_schemas')->where('slug', $item['table'])->value('uid');
-                unset($menu[$i]['table']);
-                if ($uid) {
-                    $menu[$i]['default-table-schema-uid'] = $uid;
-                }
-            }
-        }
-        $this->metas['module_sidebar_menu'] = $menu;
+        $this->metas['module_sidebar_menu'] = self::sidebar();
 
         parent::run();
+    }
+
+    /**
+     * The sidebar as written: the module's own items, then those other modules add
+     * (OrganisationMenu, e.g. community's Members), tables linked by their uids.
+     */
+    public static function sidebar(): array
+    {
+        return OrganisationMenu::resolveTables([...self::SIDEBAR, ...app(OrganisationMenu::class)->entries()]);
     }
 
     protected array $permissions = [
