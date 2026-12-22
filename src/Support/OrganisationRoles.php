@@ -2,6 +2,7 @@
 
 namespace Iquesters\Organisation\Support;
 
+use Iquesters\Foundation\Support\Author;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -43,12 +44,12 @@ class OrganisationRoles
             ]);
             if (! $row->exists) {
                 $row->role = $role ?? OrganisationUserRole::ROLE_MEMBER;
-                $row->created_by = $by;
+                $row->created_by = $by ?? Author::current();
             } elseif ($role !== null) {
                 $row->role = $role;
             }
             $row->status = 'active';
-            $row->updated_by = $by;
+            $row->updated_by = $by ?? Author::current();
             $row->save();
 
             self::syncMenuRole($user);

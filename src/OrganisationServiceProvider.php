@@ -2,6 +2,7 @@
 
 namespace Iquesters\Organisation;
 
+use Iquesters\Foundation\Activity\ActivityLog;
 use Iquesters\Foundation\Reporting\ReportScope;
 use Iquesters\Foundation\Security\HostAccess;
 use Iquesters\Foundation\Support\UserModelPatcher;
@@ -48,9 +49,14 @@ class OrganisationServiceProvider extends BaseServiceProvider
         // Deleting or merging accounts (foundation AccountLifecycle): the only admin waits, roles end or move.
         \Iquesters\Organisation\Support\AccountData::register();
 
+        // Its actions in the activity log, in words.
+        ActivityLog::actions('organisation', \Iquesters\Organisation\Support\OrganisationActivity::ACTIONS);
+
         // Who is a host (foundation's hosts-only site): an org-admin of an active organisation.
         if (class_exists(HostAccess::class)) {
             HostAccess::resolveUsing(fn ($user) => OrganisationRoles::adminOrganisationIds($user) !== []);
+            // In the activity log: an organisation's admin is shown as its organiser.
+            HostAccess::resolveOrganisationsUsing(fn ($user) => OrganisationRoles::adminOrganisationIds($user));
         }
 
         // Whose data reports and dashboard numbers read (foundation Reporting).

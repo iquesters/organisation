@@ -2,6 +2,7 @@
 
 namespace Iquesters\Organisation\Support;
 
+use Iquesters\Foundation\Support\Author;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Iquesters\Organisation\Http\Controllers\HostStartController;
@@ -216,6 +217,7 @@ class OrganisationForms
 
         $existing = DB::table('form_schemas')->where('slug', $slug)->first(['uid', 'created_at']);
         DB::table('form_schemas')->updateOrInsert(['slug' => $slug], [
+            ...Author::system(),
             'uid' => $existing->uid ?? Uid::makeFor('form_schemas'),
             'name' => $name,
             'description' => $name.' (organisation:seed rebuilds it)',

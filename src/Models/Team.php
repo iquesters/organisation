@@ -7,10 +7,12 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphToMany;
 use Iquesters\Foundation\Support\UserModel;
+use Iquesters\Foundation\System\Traits\HasMetas;
 
 class Team extends Model
 {
     use HasFactory;
+    use HasMetas;
 
     protected $table = 'teams';
 
@@ -53,21 +55,6 @@ class Team extends Model
             UserModel::name(),
             'model',
             'model_has_teams'
-        );
-    }
-
-    public function getMetaValue(string $key)
-    {
-        $meta = $this->metas()->where('meta_key', $key)->first();
-
-        return $meta ? $meta->meta_value : null;
-    }
-
-    public function setMetaValue(string $key, $value)
-    {
-        return $this->metas()->updateOrCreate(
-            ['meta_key' => $key],
-            ['meta_value' => $value]
         );
     }
 }

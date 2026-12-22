@@ -2,6 +2,8 @@
 
 namespace Iquesters\Organisation\Http\Controllers;
 
+use Iquesters\Organisation\Support\OrganisationActivity;
+use Iquesters\Foundation\Activity\ActivityLog;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -144,6 +146,7 @@ class OrganisationController extends Controller
             return $organisation;
         });
         static::logInfo('Organisation created', ['organisation_uid' => $organisation->uid, 'user_id' => $request->user()->id]);
+        ActivityLog::record('organisation.organisation_created', $organisation, ['name' => $organisation->name, 'status' => $organisation->status], (int) $organisation->id);
 
         return response()->json(['success' => true, 'message' => 'Organisation created.', 'data' => $this->row($organisation, $request)], 201);
     }
@@ -159,11 +162,13 @@ class OrganisationController extends Controller
         if (! OrganisationAccess::isPlatformAdmin($request->user())) {
             $data['status'] = $organisation->status;
         }
+        $before = OrganisationActivity::of($organisation);
         DB::transaction(function () use ($organisation, $data, $answers, $request) {
             $organisation->update($data + ['updated_by' => $request->user()->id]);
             app(OrganisationQuestions::class)->save($organisation, $answers, (int) $request->user()->id);
         });
         static::logInfo('Organisation updated', ['organisation_uid' => $organisation->uid, 'user_id' => $request->user()->id]);
+        OrganisationActivity::changed('organisation_changed', $organisation, $before);
 
         return response()->json(['success' => true, 'message' => 'Organisation saved.', 'data' => $this->row($organisation, $request)]);
     }
@@ -174,6 +179,7 @@ class OrganisationController extends Controller
         $organisation = Organisation::query()->where('uid', $organisationUid)->firstOrFail();
         $organisation->update(['status' => 'inactive', 'updated_by' => $request->user()->id]);
         static::logInfo('Organisation made inactive', ['organisation_uid' => $organisation->uid, 'user_id' => $request->user()->id]);
+        ActivityLog::record('organisation.organisation_closed', $organisation, [], (int) $organisation->id);
 
         return response()->json(['success' => true, 'message' => 'Organisation made inactive.']);
     }

@@ -6,11 +6,13 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphToMany;
+use Iquesters\Foundation\System\Traits\HasMetas;
 use Iquesters\Organisation\Traits\HasTeams;
 
 class Organisation extends Model
 {
     use HasFactory, HasTeams;
+    use HasMetas;
 
     protected $table = 'organisations';
 
@@ -53,20 +55,5 @@ class Organisation extends Model
     public function models(string $modelClass): MorphToMany
     {
         return $this->morphedByMany($modelClass, 'model', 'model_has_organisations');
-    }
-
-    public function getMetaValue(string $key)
-    {
-        $meta = $this->metas()->where('meta_key', $key)->first();
-
-        return $meta ? $meta->meta_value : null;
-    }
-
-    public function setMetaValue(string $key, $value)
-    {
-        return $this->metas()->updateOrCreate(
-            ['meta_key' => $key],
-            ['meta_value' => $value]
-        );
     }
 }

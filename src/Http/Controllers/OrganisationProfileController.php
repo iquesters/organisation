@@ -2,6 +2,7 @@
 
 namespace Iquesters\Organisation\Http\Controllers;
 
+use Iquesters\Organisation\Support\OrganisationActivity;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -117,6 +118,7 @@ class OrganisationProfileController extends Controller
         $validated = $request->validate($rules, [], $attributes);
 
         $userId = (int) $request->user()->id;
+        $before = OrganisationActivity::of($organisation);
         OrganisationProfile::save(
             $organisation,
             collect(OrganisationProfile::fields())->mapWithKeys(fn ($f) => [$f['id'] => $validated[$f['id']] ?? null])->all(),
@@ -136,6 +138,7 @@ class OrganisationProfileController extends Controller
         OrganisationProfile::setListed($organisation, $request->boolean('public_page') && $request->boolean('listed'), $userId);
 
         static::logInfo('Organisation profile updated', ['organisation' => $organisation->uid, 'user_id' => $userId]);
+        OrganisationActivity::changed('profile_changed', $organisation, $before);
 
         $url = route('organisations.profile.show', $organisation->uid);
         if ($request->expectsJson()) {

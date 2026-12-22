@@ -5,6 +5,21 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follo
 
 ## [Unreleased]
 
+### Fixed (22 Dec): what a person downloads about themselves
+- **Their role in each organisation is in it.** Run the module's seeder after the update.
+
+### Added (22 Dec): History tab
+- **Records open with a History tab** for super-admins and the organisation's admins. After the update, run the module's seeder once: it adds the tab to the tables.
+
+### Added (22 Dec)
+- **Organisations, people, roles and teams are in the activity log** (`Support\OrganisationActivity`): who made or changed one, and who added, removed or gave a role to whom (a person is their uid only).
+
+### Changed (22 Dec): 0 = the system (team rule)
+- **`created_by` / `updated_by` are a user's id, `0` for the system (a seeder, a job, a visitor not signed in), and empty only when our code forgot to say who**, so a mistake can be found (foundation `Support\Author`). Migration `2026_12_22_000009_organisation_authors_zero_is_system`: the columns are nullable with no default and no foreign key to users, and the rows that were empty, which meant the system, become 0.
+
+### Fixed (22 Dec)
+- **An organiser is shown as *Organiser* in the activity log**, before as *Person*: foundation is now told which organisations a person administers (`HostAccess::resolveOrganisationsUsing()`).
+
 ### Fixed (review, 21 Dec)
 - **Needs user-interface 2.11** (`composer.json`): the release whose form and table schemas hold UUIDs, and the profile form's `currentImage`. Seeding before its migration has run works too: a form or table schema's uid fits its column (`Uid::makeFor()`).
 - **Teams follow an account** (`Support\AccountData`): merging two accounts moves the old one's teams to the account kept (each once), and deleting an account takes it out of its teams. Before, the old account stayed listed and the kept one was missing.

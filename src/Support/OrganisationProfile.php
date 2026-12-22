@@ -2,6 +2,7 @@
 
 namespace Iquesters\Organisation\Support;
 
+use Iquesters\Foundation\Support\Author;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -232,6 +233,7 @@ class OrganisationProfile
         $db = DB::table('form_schemas');
         $existing = (clone $db)->where('slug', self::FORM)->first(['uid', 'created_at']);
         DB::table('form_schemas')->updateOrInsert(['slug' => self::FORM], [
+            ...Author::system(),
             'uid' => $existing->uid ?? Uid::makeFor('form_schemas'),
             'name' => 'Organisation profile',
             'description' => 'Organisation profile edit form (organisation:seed rebuilds it)',
@@ -277,10 +279,7 @@ class OrganisationProfile
     /** The "show in the public list" switch (see LISTED). */
     public static function setListed(Organisation $organisation, bool $listed, int $userId): void
     {
-        $organisation->metas()->updateOrCreate(
-            ['meta_key' => self::LISTED],
-            ['meta_value' => $listed ? '1' : '0', 'status' => 'active', 'updated_by' => $userId]
-        );
+        self::put($organisation, self::LISTED, $listed ? '1' : '0', $userId);
     }
 
     /** Save the details (blank removes a value), the logo and the public page switch. */
@@ -293,19 +292,13 @@ class OrganisationProfile
 
                 continue;
             }
-            $organisation->metas()->updateOrCreate(
-                ['meta_key' => $field['id']],
-                ['meta_value' => $value, 'status' => 'active', 'updated_by' => $userId]
-            );
+            self::put($organisation, $field['id'], $value, $userId);
         }
 
         self::saveImage($organisation, self::LOGO, self::LOGO_DIRECTORY, $logo, $removeLogo, $userId);
         self::saveImage($organisation, self::COVER, self::COVER_DIRECTORY, $cover, $removeCover, $userId);
 
-        $organisation->metas()->updateOrCreate(
-            ['meta_key' => self::PUBLIC_PAGE],
-            ['meta_value' => $publicPage ? '1' : '0', 'status' => 'active', 'updated_by' => $userId]
-        );
+        self::put($organisation, self::PUBLIC_PAGE, $publicPage ? '1' : '0', $userId);
 
         if (! $organisation->slug) {
             $organisation->forceFill(['slug' => self::uniqueSlug($organisation)])->save();
@@ -313,6 +306,13 @@ class OrganisationProfile
     }
 
     /** Replace or remove an image (the logo, the cover) kept on the private disk. */
+    /** Save one value, with who made it and who last changed it. */
+    private static function put(Organisation $organisation, string $key, string $value, int $userId): void
+    {
+        $meta = $organisation->metas()->firstOrNew(['meta_key' => $key]);
+        $meta->fill(['meta_value' => $value, 'status' => 'active', 'updated_by' => $userId] + ($meta->exists ? [] : ['created_by' => $userId]))->save();
+    }
+
     private static function saveImage(Organisation $organisation, string $key, string $directory, ?UploadedFile $file, bool $remove, int $userId): void
     {
         $old = $organisation->getMetaValue($key);

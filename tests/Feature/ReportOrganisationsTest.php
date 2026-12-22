@@ -3,6 +3,7 @@
 namespace Iquesters\Organisation\Tests\Feature;
 
 use Iquesters\Foundation\Reporting\ReportScope;
+use Iquesters\Foundation\Security\HostAccess;
 use Iquesters\Organisation\Support\OrganisationContext;
 use Iquesters\Organisation\Support\OrganisationRoles;
 use Iquesters\Organisation\Tests\TestCase;
@@ -34,6 +35,19 @@ class ReportOrganisationsTest extends TestCase
         $this->assertSame([$b->id], $ids());
         session([OrganisationContext::SESSION_KEY => $c->uid]);
         $this->assertSame([], $ids(), 'a member only: none of it');
+    }
+
+    public function test_the_activity_log_knows_an_organiser_from_a_member(): void
+    {
+        $a = $this->makeOrganisation('A');
+        $b = $this->makeOrganisation('B');
+        $user = $this->makeUser('admin');
+        OrganisationRoles::join($user, $a, 'org-admin');
+        OrganisationRoles::join($user, $b, 'member');
+
+        $this->assertSame('org-admin', HostAccess::roleIn($user, $a->id));
+        $this->assertSame('user', HostAccess::roleIn($user, $b->id));
+        $this->assertSame('user', HostAccess::roleIn($user, null));
     }
 
     public function test_a_super_admin_chooses_one_first(): void
