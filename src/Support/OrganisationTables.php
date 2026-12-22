@@ -2,6 +2,7 @@
 
 namespace Iquesters\Organisation\Support;
 
+use Iquesters\Foundation\Support\Author;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Iquesters\Organisation\Http\Controllers\OrganisationController;
@@ -28,6 +29,7 @@ class OrganisationTables
     {
         return [
             'entity' => 'organisations',
+            'history' => true,
             'data_url' => '/organisations/data',
             'create' => ['form' => OrganisationForms::DETAILS, 'label' => 'New organisation', 'permission' => 'create-organisations'],
             // Super-admins only: the organisation's details (name, status, description).
@@ -51,6 +53,7 @@ class OrganisationTables
     {
         return [
             'entity' => 'organisation_user_roles',
+            'history' => true,
             'data_url' => '/organisation-people/data',
             'create' => ['form' => OrganisationForms::PERSON_ADD, 'label' => 'Add person', 'permission' => 'manage-organisation-people'],
             // Who they are, then (for whoever may manage them: not themselves) the role and removing them.
@@ -77,6 +80,7 @@ class OrganisationTables
     {
         return [
             'entity' => 'teams',
+            'history' => true,
             'data_url' => '/organisation-teams/data',
             'create' => ['form' => OrganisationForms::TEAM, 'label' => 'New team', 'permission' => 'manage-organisation-people'],
             'record' => [
@@ -109,6 +113,7 @@ class OrganisationTables
         }
 
         DB::table('table_schemas')->updateOrInsert(['slug' => $slug], [
+            ...Author::system(),
             'uid' => $existing->uid ?? Uid::makeFor('table_schemas'),
             'name' => $name,
             'description' => $description,

@@ -116,6 +116,8 @@ class OrganisationSeeder extends BaseSeeder
             'meta_fields' => [],
             'metas' => [],
         ],
+        // A person's role in each organisation; it is in what they download about themselves.
+        'organisation_user_roles' => ['table_name' => 'organisation_user_roles', 'fields' => [], 'person' => 'user_id', 'parent' => ['organisations', 'organisation_id'], 'api_writes' => false],
         'model_has_teams' => [
             'fields' => [],
             'meta_fields' => [],

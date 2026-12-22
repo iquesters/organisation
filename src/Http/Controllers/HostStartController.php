@@ -2,6 +2,7 @@
 
 namespace Iquesters\Organisation\Http\Controllers;
 
+use Iquesters\Foundation\Activity\ActivityLog;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -116,6 +117,7 @@ class HostStartController extends Controller
         });
 
         static::logInfo('Hosting started', ['organisation' => $organisation->uid, 'host_type' => $data['host_type'], 'user_id' => $user->getAuthIdentifier()]);
+        ActivityLog::record('organisation.organisation_created', $organisation, ['host_type' => $data['host_type'], 'status' => $organisation->status], (int) $organisation->id);
 
         $message = $data['host_type'] === 'personal'
             ? 'Your page is ready. Create your first event.'

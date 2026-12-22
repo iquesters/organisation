@@ -2,6 +2,7 @@
 
 namespace Iquesters\Organisation\Http\Controllers;
 
+use Iquesters\Foundation\Activity\ActivityLog;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -122,6 +123,7 @@ class OrganisationTeamController extends Controller
             return $team;
         });
         static::logInfo('Team created', ['team' => $team->uid, 'organisation' => $organisation->uid, 'by' => $request->user()->id]);
+        ActivityLog::record('organisation.team_created', $team, ['name' => $team->name], (int) $organisation->id);
 
         return response()->json(['success' => true, 'message' => 'Team created. Open it to choose its people.', 'data' => $this->row($team->fresh())], 201);
     }
@@ -132,6 +134,9 @@ class OrganisationTeamController extends Controller
         $data = $this->validated($request);
         $organisation = $team->organisations->first();
 
+        $people = fn () => $team->users()->allRelatedIds()->sort()->values()->all();
+        $before = $people();
+        $old = $team->only(['name', 'description', 'status']);
         DB::transaction(function () use ($team, $data, $organisation, $request) {
             $team->update([
                 'name' => $data['name'],
@@ -150,6 +155,17 @@ class OrganisationTeamController extends Controller
             }
         });
 
+        $now = $team->only(['name', 'description', 'status']);
+        $changes = array_filter(['name' => [$old['name'], $now['name']], 'status' => [$old['status'], $now['status']], 'people' => [count($before), count($after = $people())]], fn ($pair) => $pair[0] !== $pair[1]);
+        $also = array_keys(array_filter(['description' => $old['description'] !== $now['description'], 'people' => $before !== $after]));
+        if ($changes || $also) {
+            $details = array_filter(['also_changed' => array_values(array_diff($also, array_keys($changes)))]);
+            foreach ($changes as $field => [$was, $is]) {
+                $details += ["old.{$field}" => $was, "new.{$field}" => $is];
+            }
+            ActivityLog::record('organisation.team_changed', $team, $details, $organisation ? (int) $organisation->id : null);
+        }
+
         return response()->json(['success' => true, 'message' => 'Team saved.', 'data' => $this->row($team->fresh())]);
     }
 
@@ -157,10 +173,13 @@ class OrganisationTeamController extends Controller
     public function destroy(Request $request, string $uid): JsonResponse
     {
         $team = $this->find($request, $uid);
+        $organisation = $team->organisations->first();
         DB::transaction(function () use ($team) {
             DB::table('model_has_teams')->where('team_id', $team->id)->delete();
             $team->delete();
         });
+
+        ActivityLog::record('organisation.team_deleted', $team, ['name' => $team->name], $organisation ? (int) $organisation->id : null);
 
         return response()->json(['success' => true, 'message' => 'Team removed.']);
     }

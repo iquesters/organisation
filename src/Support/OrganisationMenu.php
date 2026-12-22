@@ -2,6 +2,7 @@
 
 namespace Iquesters\Organisation\Support;
 
+use Iquesters\Foundation\Support\Author;
 use Closure;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -92,6 +93,7 @@ final class OrganisationMenu
         DB::table('module_metas')->updateOrInsert(
             ['ref_parent' => $module->id, 'meta_key' => 'module_sidebar_menu'],
             [
+                ...Author::system(),
                 'meta_value' => json_encode(OrganisationSeeder::sidebar(), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
                 'status' => 'active',
                 'updated_at' => now(),

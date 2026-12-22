@@ -3,7 +3,7 @@
 namespace Iquesters\Organisation\Support;
 
 use Illuminate\Contracts\Auth\Authenticatable;
-use Illuminate\Support\Facades\Log;
+use Iquesters\Foundation\System\Traits\Loggable;
 use Iquesters\Organisation\Models\Organisation;
 
 /**
@@ -21,6 +21,8 @@ use Iquesters\Organisation\Models\Organisation;
  */
 class OrganisationAccess
 {
+    use Loggable;
+
     /** The global role that opens the admin menus (see OrganisationRoles::MENU_ROLE). */
     public const ADMIN_ROLE = OrganisationRoles::MENU_ROLE;
 
@@ -46,7 +48,7 @@ class OrganisationAccess
             // Not migrated yet: nobody but super-admins administers (fail closed).
             if (! self::$warned) {
                 self::$warned = true;
-                Log::warning('organisation.roles_missing', ['reason' => 'organisation_user_roles is missing: run the migrations']);
+                static::logWarning('organisation.roles_missing', ['reason' => 'organisation_user_roles is missing: run the migrations']);
             }
 
             return [];

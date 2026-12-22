@@ -2,6 +2,7 @@
 
 namespace Iquesters\Organisation\Http\Controllers;
 
+use Iquesters\Organisation\Support\OrganisationActivity;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -205,6 +206,7 @@ class OrganisationPeopleController extends Controller
 
         $row = OrganisationRoles::join($user, $organisation, $data['role'], $request->user()->id);
         static::logInfo('Person added to organisation', ['organisation' => $organisation->uid, 'user' => $user->uid, 'role' => $row->role, 'new_account' => $created, 'by' => $request->user()->id]);
+        OrganisationActivity::person('person_added', $row, ['role' => $row->role, 'new_account' => $created]);
 
         return response()->json([
             'success' => true,
@@ -219,8 +221,12 @@ class OrganisationPeopleController extends Controller
         $data = $request->validate(['role' => ['required', Rule::in(OrganisationUserRole::ROLES)]]);
         $this->guardSelf($request, $row, 'change your own role');
 
+        $old = $row->role;
         OrganisationRoles::setRole($row->user, $row->organisation, $data['role'], $request->user()->id);
         static::logInfo('Organisation role changed', ['organisation' => $row->organisation->uid, 'user' => $row->user->uid, 'role' => $data['role'], 'by' => $request->user()->id]);
+        if ($old !== $data['role']) {
+            OrganisationActivity::person('role_changed', $row, ['old.role' => $old, 'new.role' => $data['role']]);
+        }
 
         return response()->json(['success' => true, 'message' => 'Role saved.', 'data' => $this->row($row->fresh(['organisation', 'user']), $request)]);
     }
@@ -232,6 +238,7 @@ class OrganisationPeopleController extends Controller
 
         OrganisationRoles::leave($row->user, $row->organisation);
         static::logInfo('Person removed from organisation', ['organisation' => $row->organisation->uid, 'user' => $row->user->uid, 'by' => $request->user()->id]);
+        OrganisationActivity::person('person_removed', $row, ['role' => $row->role]);
 
         return response()->json(['success' => true, 'message' => 'Removed from the organisation.']);
     }
