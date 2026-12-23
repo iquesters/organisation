@@ -93,4 +93,71 @@ class OrganisationContextTest extends TestCase
 
         $this->assertContains(OrganisationSwitcher::class, array_map('get_class', iterator_to_array(app()->tagged('header-widgets'))));
     }
+
+    public function test_anyone_with_more_than_one_organisation_goes_back_to_all_of_theirs(): void
+    {
+        [$a, $b] = [$this->makeOrganisation('Alpha'), $this->makeOrganisation('Beta')];
+        $this->makeOrganisation('Gamma'); // not theirs
+        $user = $this->makeUser('user');
+        $user->organisations()->attach([$a->id, $b->id]);
+        $this->actingAs($user)->post('/organisations/context', ['organisation_uid' => $a->uid]);
+
+        // First in the list, above the organisations; never another's.
+        $html = (string) app(OrganisationSwitcher::class)->render($user);
+        $this->assertLessThan(strpos($html, 'value="'.$a->uid.'"'), strpos($html, '<span>All organisations</span>'));
+        $this->assertStringNotContainsString('Gamma', $html);
+
+        $this->from('/dashboard')->delete('/organisations/context')->assertRedirect('/dashboard')->assertSessionHas('success', 'Now working in all organisations.');
+        $this->app->forgetScopedInstances();
+        $this->assertNull(app(OrganisationContext::class)->id());
+        $this->get('/organisations/mine')->assertRedirect('/')->assertSessionMissing('error');
+
+        // With one organisation there is nothing to go back to.
+        $one = $this->makeUser('user');
+        $one->organisations()->attach($a->id);
+        $this->assertStringNotContainsString('All organisations', (string) app(OrganisationSwitcher::class)->render($one));
+    }
+
+    public function test_the_page_behind_does_not_keep_the_old_organisation_in_its_address(): void
+    {
+        [$a, $b] = [$this->makeOrganisation('Alpha'), $this->makeOrganisation('Beta')];
+        $this->actingAs($this->makeUser('super-admin'));
+        $list = url('/ui/list/organisation-people-table');
+
+        $this->from($list.'?organisation='.$a->uid.'&page=3&sort=name')->post('/organisations/context', ['organisation_uid' => $b->uid])
+            ->assertRedirect($list.'?sort=name&organisation='.$b->uid);
+        $this->from($list.'?organisation='.$b->uid)->delete('/organisations/context')->assertRedirect($list);
+        $this->from(url("/organisations/{$a->uid}/profile"))->delete('/organisations/context')->assertRedirect(route('organisations.mine'));
+        $this->from(url('/events/manage?status=draft'))->delete('/organisations/context')->assertRedirect(url('/events/manage?status=draft'));
+    }
+
+    public function test_the_organisation_a_settings_page_is_for(): void
+    {
+        [$a, $b] = [$this->makeOrganisation('Alpha'), $this->makeOrganisation('Beta')];
+        $user = $this->makeUser('user');
+        $user->organisations()->attach([$a->id, $b->id]);
+        $this->actingAs($user);
+
+        $this->assertNull($this->context()->working($user, [$a->id, $b->id])); // none chosen: not simply the first
+        $this->assertSame($a->id, $this->context()->working($user, [$a->id])?->id); // the only one allowed
+        $this->context()->set($user, $b->uid);
+        $this->assertSame($b->id, $this->context()->working($user, [$a->id, $b->id])?->id);
+        $this->assertNull($this->context()->working($user, [$a->id])); // chosen, but not allowed there
+    }
+
+    public function test_people_and_roles_follow_the_header(): void
+    {
+        [$a, $b] = [$this->makeOrganisation('Alpha'), $this->makeOrganisation('Beta')];
+        $admin = $this->makeUser('user');
+        foreach ([$a, $b] as $organisation) {
+            \Iquesters\Organisation\Support\OrganisationRoles::join($admin, $organisation, 'org-admin');
+        }
+        $this->actingAs($admin);
+        $listed = fn (string $query = '') => array_values(array_unique(array_column($this->getJson('/organisation-people/data'.$query)->assertOk()->json('response_schema.data'), 'organisation')));
+
+        $this->assertEqualsCanonicalizing(['Alpha', 'Beta'], $listed()); // all organisations
+        $this->withSession([OrganisationContext::SESSION_KEY => $b->uid]);
+        $this->assertSame(['Beta'], $listed());
+        $this->assertSame(['Alpha'], $listed('?organisation='.$a->uid)); // a link to one organisation's people
+    }
 }

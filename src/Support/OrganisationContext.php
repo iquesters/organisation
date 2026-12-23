@@ -12,7 +12,7 @@ use Iquesters\Organisation\Models\Organisation;
  * - Only an organisation the user may see can be the context (member, its
  *   admin, or super-admin); a stale one in the session is ignored.
  * - Someone who belongs to exactly one organisation is always in it.
- * - Super-admins may also have no context: they then see all organisations.
+ * - With more than one, no context means all of them (for a super-admin: every organisation).
  *
  * Other modules read it to default to that organisation (e.g. community's
  * apply page, approval queue and bulk upload).
@@ -63,6 +63,44 @@ class OrganisationContext
         $current = $this->current($user);
 
         return $current ? (int) $current->id : null;
+    }
+
+    /** May they choose "All organisations"? Super-admins, and anyone with more than one. */
+    public function mayClear(?Authenticatable $user = null): bool
+    {
+        $user ??= auth()->user();
+
+        return $user && (OrganisationAccess::isPlatformAdmin($user) || $this->available($user)->count() > 1);
+    }
+
+    /**
+     * The organisation a page about ONE organisation (its settings, its money) is for: the one
+     * chosen in the header, when it is among those the page allows. None chosen: the only one
+     * allowed, if there is just one. Null: the page asks to choose one in the header
+     * (view "organisation::context.choose").
+     *
+     * @param  array<int, int>  $allowedIds
+     */
+    public function working(?Authenticatable $user, array $allowedIds): ?Organisation
+    {
+        $allowedIds = array_values(array_unique(array_map('intval', $allowedIds)));
+        $id = $this->id($user) ?? (count($allowedIds) === 1 ? $allowedIds[0] : null);
+
+        return $id !== null && in_array($id, $allowedIds, true) ? Organisation::query()->find($id) : null;
+    }
+
+    /**
+     * The organisations a list shows: only the one chosen in the header, when it is among those
+     * the list allows; else all of them.
+     *
+     * @param  array<int, int>  $allowedIds
+     * @return array<int, int>
+     */
+    public function listed(?Authenticatable $user, array $allowedIds): array
+    {
+        $id = $this->id($user);
+
+        return $id !== null && in_array($id, array_map('intval', $allowedIds), true) ? [$id] : $allowedIds;
     }
 
     /** @return bool false when the user may not work in that organisation */

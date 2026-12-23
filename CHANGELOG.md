@@ -5,6 +5,16 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follo
 
 ## [Unreleased]
 
+### Added (23 Dec): pages of one organisation follow the header
+- **`Http\Controllers\Concerns\FollowsHeaderOrganisation`** for a page about one organisation (its settings, its money): it shows the one chosen in the header, or *Choose an organisation first* (`organisation::context.choose`). `OrganisationContext::working()` gives that organisation.
+
+### Changed (23 Dec): All organisations
+- ***All organisations* is first in the header's list**, and everyone with more than one organisation has it, not only super-admins. For them it means all of their own.
+
+### Fixed (23 Dec)
+- **Choosing *All organisations*, or another one, left the old one on the page** when its address had the organisation in it (people and roles, teams, an organisation's own pages).
+- **People and roles, and Teams, follow the organisation chosen in the header**; before, only one in the address.
+
 ### Fixed (22 Dec): what a person downloads about themselves
 - **Their role in each organisation is in it.** Run the module's seeder after the update.
 

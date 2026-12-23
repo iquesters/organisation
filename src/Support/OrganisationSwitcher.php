@@ -27,7 +27,7 @@ class OrganisationSwitcher
         return view('organisation::context.switcher', [
             'current' => $this->context->current($user),
             'available' => $available,
-            'canClear' => OrganisationAccess::isPlatformAdmin($user),
+            'canClear' => $this->context->mayClear($user),
         ])->render();
     }
 }

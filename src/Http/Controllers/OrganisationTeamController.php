@@ -54,6 +54,8 @@ class OrganisationTeamController extends Controller
         if ($uid = $request->query('organisation')) {
             $id = Organisation::query()->where('uid', $uid)->value('id');
             $ids = in_array((int) $id, $ids, true) ? [(int) $id] : [];
+        } else {
+            $ids = app(\Iquesters\Organisation\Support\OrganisationContext::class)->listed($request->user(), $ids);
         }
 
         $query = Team::query()->whereIn('id', $this->teamIdsOf($ids))->with('organisations:id,name')->withCount('users');
