@@ -13,6 +13,21 @@
         </button>
         <ul class="dropdown-menu dropdown-menu-end small" style="max-height: 60vh; overflow-y: auto;">
             <li><h6 class="dropdown-header">Working in</h6></li>
+            {{-- First, so it is found without scrolling a long list. --}}
+            @if ($canClear)
+                <li>
+                    <form method="POST" action="{{ route('organisations.context.destroy') }}">
+                        @csrf
+                        @method('DELETE')
+                        <button type="submit" class="dropdown-item d-flex justify-content-between align-items-center gap-2 @if (! $current) active @endif"
+                                @if (! $current) aria-current="true" @endif>
+                            <span>All organisations</span>
+                            @if (! $current)<i class="fas fa-check" aria-hidden="true"></i>@endif
+                        </button>
+                    </form>
+                </li>
+                <li><hr class="dropdown-divider"></li>
+            @endif
             @foreach ($available as $organisation)
                 <li>
                     <form method="POST" action="{{ route('organisations.context.update') }}">
@@ -26,16 +41,6 @@
                     </form>
                 </li>
             @endforeach
-            @if ($canClear)
-                <li><hr class="dropdown-divider"></li>
-                <li>
-                    <form method="POST" action="{{ route('organisations.context.destroy') }}">
-                        @csrf
-                        @method('DELETE')
-                        <button type="submit" class="dropdown-item @if (! $current) active @endif">All organisations</button>
-                    </form>
-                </li>
-            @endif
             @if ($current)
                 <li><hr class="dropdown-divider"></li>
                 <li><a class="dropdown-item" href="{{ route('organisations.profile.show', $current->uid) }}"><i class="fas fa-fw fa-id-card"></i> Organisation profile</a></li>

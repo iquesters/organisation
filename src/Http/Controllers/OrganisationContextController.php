@@ -21,15 +21,41 @@ class OrganisationContextController extends Controller
             return back()->with('error', "You can't work in that organisation.");
         }
 
-        return back()->with('success', 'Now working in '.$this->context->current($request->user())?->name.'.');
+        return redirect()->to($this->samePageFor($validated['organisation_uid']))
+            ->with('success', 'Now working in '.$this->context->current($request->user())?->name.'.');
     }
 
-    /** No organisation: super-admins see all of them. */
+    /** "All organisations": no single one is chosen (a super-admin sees every one, others all of theirs). */
     public function destroy(): RedirectResponse
     {
         $this->context->clear();
 
-        return back();
+        return redirect()->to($this->samePageFor(null))->with('success', 'Now working in all organisations.');
+    }
+
+    /**
+     * The page they were on, without the organisation that was in its address: it would go on
+     * showing the old one. "?organisation=" becomes the new one (or goes); a page of one
+     * organisation (/organisations/{uid}/...) becomes "My organisation".
+     */
+    private function samePageFor(?string $uid): string
+    {
+        $url = url()->previous();
+        $path = trim((string) parse_url($url, PHP_URL_PATH), '/');
+        if (preg_match('#(^|/)organisations/([0-9a-f]{8}-[0-9a-f-]{27}|[0-9A-Za-z]{26})(/|$)#', $path)) {
+            return route('organisations.mine');
+        }
+
+        parse_str((string) parse_url($url, PHP_URL_QUERY), $query);
+        if (! isset($query['organisation'])) {
+            return $url;
+        }
+        unset($query['organisation'], $query['page']);
+        if ($uid !== null) {
+            $query['organisation'] = $uid;
+        }
+
+        return strtok($url, '?').($query ? '?'.http_build_query($query) : '');
     }
 
     /** "My organisation": the current organisation's profile, else the list to pick one. */
@@ -41,9 +67,14 @@ class OrganisationContextController extends Controller
             return redirect()->route('organisations.profile.show', $current->uid);
         }
 
-        // No organisation: super-admins get the list; others the dashboard, saying why.
-        return OrganisationAccess::isPlatformAdmin($request->user())
-            ? redirect()->route('organisations.index')
-            : redirect()->to(\Illuminate\Support\Facades\Route::has('dashboard') ? route('dashboard') : '/')->with('error', "You don't belong to an organisation yet.");
+        // None chosen: super-admins get the list; others the dashboard, saying why.
+        if (OrganisationAccess::isPlatformAdmin($request->user())) {
+            return redirect()->route('organisations.index');
+        }
+        $home = redirect()->to(\Illuminate\Support\Facades\Route::has('dashboard') ? route('dashboard') : '/');
+
+        return $this->context->available($request->user())->isEmpty()
+            ? $home->with('error', "You don't belong to an organisation yet.")
+            : $home->with('success', 'You are working in all your organisations. Choose one at the top of the page to open its profile.');
     }
 }
