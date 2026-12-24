@@ -32,6 +32,9 @@ class OrganisationProfile
      */
     public const LISTED = 'listed_publicly';
 
+    /** Meta key: '1' marks a test organisation; it and its events come last in the public lists. */
+    public const TEST = 'is_test';
+
     /** meta_key: the logo's path on the private disk. */
     public const LOGO = 'logo_path';
 
