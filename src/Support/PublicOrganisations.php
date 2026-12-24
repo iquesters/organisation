@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Str;
 use Iquesters\Foundation\Support\PublicSite;
 use Iquesters\Organisation\Models\Organisation;
+use Iquesters\Organisation\Models\OrganisationMeta;
 
 /**
  * The public list of communities (/explore/communities and the apps, through
@@ -40,7 +41,20 @@ class PublicOrganisations
             });
         }
 
-        return $query->orderBy('name')->orderBy('id');
+        return self::testLast($query, 'organisations.id')->orderBy('name')->orderBy('id');
+    }
+
+    /**
+     * Test organisations (OrganisationProfile::TEST) after the others. Call it before the list's
+     * own order. Other modules use it for lists of what an organisation owns.
+     *
+     * @param  string  $column  the organisation's id in the query, e.g. "events.organisation_id"
+     */
+    public static function testLast(Builder $query, string $column): Builder
+    {
+        return $query->orderBy(OrganisationMeta::query()->selectRaw('count(*) > 0')
+            ->whereColumn('ref_parent', $column)
+            ->where('meta_key', OrganisationProfile::TEST)->where('meta_value', '1'));
     }
 
     /** @param  array{q?: ?string}  $filters */

@@ -5,6 +5,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follo
 
 ## [Unreleased]
 
+### Added (24 Dec): test organisations come last
+- **An organisation marked as a test (`is_test` = `1` in `organisation_metas`) comes after the others** in the public list of communities. `PublicOrganisations::testLast()` gives other modules the same order. Nothing else changes for it; there is no screen for the mark.
+
 ### Added (23 Dec): pages of one organisation follow the header
 - **`Http\Controllers\Concerns\FollowsHeaderOrganisation`** for a page about one organisation (its settings, its money): it shows the one chosen in the header, or *Choose an organisation first* (`organisation::context.choose`). `OrganisationContext::working()` gives that organisation.
 

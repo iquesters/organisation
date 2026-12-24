@@ -162,4 +162,6 @@ An entry is a sidebar entry as a module declares it (`key`, `icon`, `label`, `ro
 
 ## The public page's buttons in the API
 
+The public list goes by name, test organisations last: `is_test` = `1` in `organisation_metas` (`OrganisationProfile::TEST`; there is no screen for it). Other modules' lists do the same with `PublicOrganisations::testLast($query, $organisationIdColumn)`.
+
 `GET /api/organisation/v1/public/organisations/{uid}` gives `actions`: the buttons `Support\PublicPage` collects for this viewer (signed in by session or Bearer token), in order: `{key, label, url, variant: primary|outline|success|muted, note}`. Keys today: `membership` (community module: Join as member, or where their membership stands) and `donate` (payment module). An app may draw its own screen for a key it knows; for any other it opens `url`.

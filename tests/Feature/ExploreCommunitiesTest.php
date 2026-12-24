@@ -54,6 +54,21 @@ class ExploreCommunitiesTest extends TestCase
             ->assertSee('Lakeside Runners')->assertDontSee('Quiet Club')->assertDontSee('Hidden Club')->assertDontSee('Closed Club');
     }
 
+    public function test_test_organisations_come_last(): void
+    {
+        $test = $this->organisation('Alpha Test', true, true);
+        $test->metas()->create(['meta_key' => OrganisationProfile::TEST, 'meta_value' => '1', 'status' => 'active']);
+        $this->organisation('Zebra Club', true, true);
+        $this->organisation('Middle Club', true, true);
+        $names = fn (string $query = '') => array_column($this->getJson(self::API.$query)->assertOk()->json('response_schema.data'), 'name');
+
+        $this->assertSame(['Middle Club', 'Zebra Club', 'Alpha Test'], $names());
+        $this->assertSame(['Alpha Test'], $names('?per_page=2&page=2'));
+
+        $test->metas()->where('meta_key', OrganisationProfile::TEST)->update(['meta_value' => '0']);
+        $this->assertSame('Alpha Test', $names()[0]);
+    }
+
     public function test_search_finds_names_taglines_and_places(): void
     {
         $this->organisation('Lakeside Runners', true, true, ['tagline' => 'Sunday runs']);
