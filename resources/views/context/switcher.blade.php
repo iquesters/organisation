@@ -10,6 +10,9 @@
                 data-bs-toggle="dropdown" aria-expanded="false" title="{{ $current?->name ?? 'All organisations' }}">
             <i class="fas fa-fw fa-building" aria-hidden="true"></i>
             <span class="d-none d-md-inline text-truncate">{{ $current?->name ?? 'All organisations' }}</span>
+            @if ($current && $current->status !== 'active')
+                <x-userinterface::status status="inactive">Inactive</x-userinterface::status>
+            @endif
         </button>
         <ul class="dropdown-menu dropdown-menu-end small" style="max-height: 60vh; overflow-y: auto;">
             <li><h6 class="dropdown-header">Working in</h6></li>
@@ -36,6 +39,10 @@
                         <button type="submit" class="dropdown-item d-flex justify-content-between align-items-center gap-2 @if ($current?->uid === $organisation->uid) active @endif"
                                 @if ($current?->uid === $organisation->uid) aria-current="true" @endif>
                             <span class="text-truncate">{{ $organisation->name }}</span>
+                            {{-- Super-admins only: nobody else can work in an inactive one. --}}
+                            @if ($organisation->status !== 'active')
+                                <x-userinterface::status status="inactive" class="ms-auto">Inactive</x-userinterface::status>
+                            @endif
                             @if ($current?->uid === $organisation->uid)<i class="fas fa-check" aria-hidden="true"></i>@endif
                         </button>
                     </form>

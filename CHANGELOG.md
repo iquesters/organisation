@@ -5,6 +5,13 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follo
 
 ## [Unreleased]
 
+### Fixed (30 Dec): a super-admin can open and edit an inactive organisation
+- **An inactive organisation was locked for super-admins too**: not in the switcher at the top, no *Edit*, and none of its events, members, orders or payments. So nobody could make it active again. Now a super-admin works in it as in any other; the switcher marks it *Inactive*. Its own admins, crew and members stay out until it is active, as before.
+- `OrganisationAccess::adminOrganisationIds()` and `OrganisationContext::available()` give a super-admin every organisation but deleted ones.
+
+### Added (30 Dec): an organisation in use can't be made inactive
+- **Other modules say why an organisation must stay active** (`Support\OrganisationClosing::blocker()`): the event module does while it has events that are not over yet. The form shows the reason at *Status*; `DELETE /organisations/{uid}` answers 422 with it.
+
 ### Changed (30 Dec): People and roles is easier to read
 - **The list** shows each person with their picture or initials, the role as a badge and the email (record component `person.summary`). The organisation shows only in a list of several, not when one is chosen at the top.
 - **An opened person** is the record component `person.details`; *Role* and *Remove from the organisation* stay below it.

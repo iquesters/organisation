@@ -24,7 +24,7 @@ class OrganisationContext
     /** The organisation whose public page (or public event) a visitor came through, before signing in. */
     public const CAME_FROM_KEY = 'organisation.came_from_uid';
 
-    /** Organisations the user may switch to: active ones they belong to or administer (all, for super-admin). */
+    /** Organisations the user may switch to: active ones they belong to or administer (for a super-admin all, inactive ones too). */
     public function available(?Authenticatable $user = null): Collection
     {
         $user ??= auth()->user();
@@ -37,10 +37,9 @@ class OrganisationContext
             : array_unique([...OrganisationAccess::memberOrganisationIds($user), ...OrganisationAccess::adminOrganisationIds($user)]);
 
         return Organisation::query()
-            ->where('status', 'active')
-            ->when($ids !== null, fn ($q) => $q->whereIn('id', $ids))
+            ->when($ids !== null, fn ($q) => $q->where('status', 'active')->whereIn('id', $ids), fn ($q) => $q->where('status', '<>', 'deleted'))
             ->orderBy('name')
-            ->get(['id', 'uid', 'name', 'slug']);
+            ->get(['id', 'uid', 'name', 'slug', 'status']);
     }
 
     public function current(?Authenticatable $user = null): ?Organisation

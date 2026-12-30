@@ -16,6 +16,7 @@ use Iquesters\Foundation\System\Traits\Loggable;
 use Iquesters\Organisation\Models\Organisation;
 use Iquesters\Organisation\Models\OrganisationUserRole;
 use Iquesters\Organisation\Support\OrganisationAccess;
+use Iquesters\Organisation\Support\OrganisationClosing;
 use Iquesters\Organisation\Support\OrganisationForms;
 use Iquesters\Organisation\Support\OrganisationQuestions;
 use Iquesters\Organisation\Support\OrganisationRoles;
@@ -162,6 +163,9 @@ class OrganisationController extends Controller
         if (! OrganisationAccess::isPlatformAdmin($request->user())) {
             $data['status'] = $organisation->status;
         }
+        if ($data['status'] === 'inactive' && $organisation->status !== 'inactive') {
+            OrganisationClosing::check($organisation);
+        }
         $before = OrganisationActivity::of($organisation);
         DB::transaction(function () use ($organisation, $data, $answers, $request) {
             $organisation->update($data + ['updated_by' => $request->user()->id]);
@@ -177,6 +181,7 @@ class OrganisationController extends Controller
     public function destroy(Request $request, string $organisationUid): JsonResponse
     {
         $organisation = Organisation::query()->where('uid', $organisationUid)->firstOrFail();
+        OrganisationClosing::check($organisation);
         $organisation->update(['status' => 'inactive', 'updated_by' => $request->user()->id]);
         static::logInfo('Organisation made inactive', ['organisation_uid' => $organisation->uid, 'user_id' => $request->user()->id]);
         ActivityLog::record('organisation.organisation_closed', $organisation, [], (int) $organisation->id);
