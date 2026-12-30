@@ -59,6 +59,8 @@ class InactiveOrganisationTest extends TestCase
         $this->getJson("/organisations/data/{$this->closed->uid}")->assertOk()->assertJsonPath('response_schema.data._can.edit', true);
         // Still inactive, something else changed.
         $this->putJson("/organisations/{$this->closed->uid}", ['name' => 'Beta Club', 'status' => 'inactive'])->assertOk();
+        $this->putJson("/organisations/{$this->closed->uid}", ['name' => 'Beta Society'])->assertOk();
+        $this->assertSame(['Beta Society', 'inactive'], [$this->closed->fresh()->name, $this->closed->fresh()->status]);
         $this->putJson("/organisations/{$this->closed->uid}", ['name' => 'Beta Club', 'status' => 'active'])->assertOk();
         $this->assertSame(['Beta Club', 'active'], [$this->closed->fresh()->name, $this->closed->fresh()->status]);
     }

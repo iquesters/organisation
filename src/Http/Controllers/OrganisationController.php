@@ -160,7 +160,8 @@ class OrganisationController extends Controller
 
         $data = $this->validated($request);
         $answers = $this->answers($request);
-        if (! OrganisationAccess::isPlatformAdmin($request->user())) {
+        // Not theirs to change, or not sent: it stays.
+        if (! OrganisationAccess::isPlatformAdmin($request->user()) || ! $request->filled('status')) {
             $data['status'] = $organisation->status;
         }
         if ($data['status'] === 'inactive' && $organisation->status !== 'inactive') {

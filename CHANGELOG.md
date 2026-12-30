@@ -5,6 +5,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follo
 
 ## [Unreleased]
 
+### Fixed (30 Dec): after the review
+- **`PUT /organisations/{uid}` without a `status` keeps the one it has.** For a super-admin it became active.
+
 ### Fixed (30 Dec): a super-admin can open and edit an inactive organisation
 - **An inactive organisation was locked for super-admins too**: not in the switcher at the top, no *Edit*, and none of its events, members, orders or payments. So nobody could make it active again. Now a super-admin works in it as in any other; the switcher marks it *Inactive*. Its own admins, crew and members stay out until it is active, as before.
 - `OrganisationAccess::adminOrganisationIds()` and `OrganisationContext::available()` give a super-admin every organisation but deleted ones.
