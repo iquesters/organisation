@@ -5,6 +5,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follo
 
 ## [Unreleased]
 
+### Changed (30 Dec): People and roles is easier to read
+- **The list** shows each person with their picture or initials, the role as a badge and the email (record component `person.summary`). The organisation shows only in a list of several, not when one is chosen at the top.
+- **An opened person** is the record component `person.details`; *Role* and *Remove from the organisation* stay below it.
+- `/organisation-people/data` has `picture`, `role_tone`, `organisation_label` and `self_note`. `/organisation-people/{uid}/summary` stays for a list that names it.
+- Needs user-interface 2.16. Run the module's seeder: it gives the list its components; a row component an admin set stays.
+
 ### Added (24 Dec): test organisations come last
 - **An organisation marked as a test (`is_test` = `1` in `organisation_metas`) comes after the others** in the public list of communities. `PublicOrganisations::testLast()` gives other modules the same order. Nothing else changes for it; there is no screen for the mark.
 

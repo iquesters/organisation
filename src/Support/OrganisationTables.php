@@ -56,9 +56,10 @@ class OrganisationTables
             'history' => true,
             'data_url' => '/organisation-people/data',
             'create' => ['form' => OrganisationForms::PERSON_ADD, 'label' => 'Add person', 'permission' => 'manage-organisation-people'],
+            'row_component' => 'person.summary',
             // Who they are, then (for whoever may manage them: not themselves) the role and removing them.
             'record' => [
-                ['html' => '/organisation-people/{uid}/summary'],
+                ['component' => 'person.details'],
                 ['form' => OrganisationForms::PERSON_ROLE, 'mode' => 'edit', 'title' => 'Role', 'when' => ['can_manage' => '1']],
                 ['form' => OrganisationForms::PERSON_REMOVE, 'mode' => 'edit', 'title' => 'Remove from the organisation', 'when' => ['can_manage' => '1']],
             ],
@@ -107,8 +108,11 @@ class OrganisationTables
 
         $existing = DB::table('table_schemas')->where('slug', $slug)->first(['uid', 'schema', 'created_at']);
         if ($existing) {
-            // Admins may change columns and options; the data source, create form and record sections are the module's.
+            // Admins may change columns, options and the row's component; the data source, create form and record sections are the module's.
             $stored = json_decode((string) $existing->schema, true) ?: [];
+            if (empty($stored['row_component']) && isset($schema['row_component'])) {
+                $stored['row_component'] = $schema['row_component'];
+            }
             $schema = array_merge($stored, array_intersect_key($schema, array_flip(['entity', 'data_url', 'create', 'record'])));
         }
 

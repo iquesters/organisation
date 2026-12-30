@@ -155,9 +155,14 @@ class OrganisationContextTest extends TestCase
         $this->actingAs($admin);
         $listed = fn (string $query = '') => array_values(array_unique(array_column($this->getJson('/organisation-people/data'.$query)->assertOk()->json('response_schema.data'), 'organisation')));
 
+        // A row names the organisation only in a list of several.
+        $named = fn (string $query = '') => array_values(array_unique(array_column($this->getJson('/organisation-people/data'.$query)->assertOk()->json('response_schema.data'), 'organisation_label')));
+
         $this->assertEqualsCanonicalizing(['Alpha', 'Beta'], $listed()); // all organisations
+        $this->assertEqualsCanonicalizing(['Alpha', 'Beta'], $named());
         $this->withSession([OrganisationContext::SESSION_KEY => $b->uid]);
         $this->assertSame(['Beta'], $listed());
+        $this->assertSame([null], $named());
         $this->assertSame(['Alpha'], $listed('?organisation='.$a->uid)); // a link to one organisation's people
     }
 }
