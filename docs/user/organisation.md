@@ -55,7 +55,7 @@ Each organisation can have multiple teams.
 
 * **Organisation** → Top-level entity
 * **Team** → Group within an organisation
-* **Status** → Controls whether entity is active or inactive
+* **Status** → Controls whether entity is active or inactive. An inactive organisation is closed for its admins, crew and members; a super-admin still manages it and can make it active again. It can't be made inactive while it has events that are not over yet.
 
 ---
 

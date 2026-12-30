@@ -49,6 +49,14 @@ class OrganisationServiceProvider extends BaseServiceProvider
         // Deleting or merging accounts (foundation AccountLifecycle): the only admin waits, roles end or move.
         \Iquesters\Organisation\Support\AccountData::register();
 
+        // Record components its lists name (user-interface).
+        $registry = 'Iquesters\UserInterface\Support\RecordComponents';
+        if (class_exists($registry)) {
+            $components = $this->app->make($registry);
+            $components->register('person.summary', 'organisation::records.person.summary', 'summary', 'Person (picture, role badge, email, organisation)');
+            $components->register('person.details', 'organisation::records.person.details', 'details', 'Person with their role in the organisation');
+        }
+
         // Its actions in the activity log, in words.
         ActivityLog::actions('organisation', \Iquesters\Organisation\Support\OrganisationActivity::ACTIONS);
 

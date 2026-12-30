@@ -10,7 +10,7 @@ use Iquesters\Organisation\Models\Organisation;
  * Who may see and administer an organisation. Community, event and the other
  * modules ask here, so every module gives the same answer.
  *
- * - super-admin: every organisation;
+ * - super-admin: every organisation, inactive ones too (only they can make one active again);
  * - org-admin: only the organisations where their role is org-admin
  *   (organisation_user_roles). Being org-admin of one organisation gives
  *   nothing in another: there the person is only a member until their role
@@ -33,7 +33,7 @@ class OrganisationAccess
         return $user !== null && method_exists($user, 'hasRole') && $user->hasRole('super-admin', 'web');
     }
 
-    /** @return int[] ids of the active organisations the user administers */
+    /** @return int[] ids of the organisations the user administers: the active ones, for a super-admin the inactive ones too */
     public static function adminOrganisationIds(?Authenticatable $user): array
     {
         if (! $user) {
@@ -41,7 +41,7 @@ class OrganisationAccess
         }
 
         if (self::isPlatformAdmin($user)) {
-            return Organisation::query()->where('status', 'active')->pluck('id')->map(fn ($id) => (int) $id)->all();
+            return Organisation::query()->where('status', '<>', 'deleted')->pluck('id')->map(fn ($id) => (int) $id)->all();
         }
 
         if (! OrganisationRoles::available()) {

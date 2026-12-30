@@ -79,7 +79,7 @@ class OrganisationPeopleController extends Controller
         }
         OrganisationRoles::heal($ids);
 
-        $query = OrganisationUserRole::query()->with(['organisation:id,uid,name', 'user:id,uid,name,email'])->whereIn('organisation_id', $ids);
+        $query = OrganisationUserRole::query()->with(['organisation:id,uid,name', 'user:id,uid,name,email', ...(method_exists(UserModel::name(), 'metas') ? ['user.metas'] : [])])->whereIn('organisation_id', $ids);
         if (in_array($request->query('role'), OrganisationUserRole::ROLES, true)) {
             $query->where('role', $request->query('role'));
         }
@@ -109,7 +109,9 @@ class OrganisationPeopleController extends Controller
             }
         }
         $sorted || $query->orderByDesc('organisation_user_roles.role');
-        $rows = $query->orderBy('organisation_user_roles.id')->skip($offset)->take($length)->get()->map(fn ($r) => $this->row($r, $request))->all();
+        $rows = $query->orderBy('organisation_user_roles.id')->skip($offset)->take($length)->get()->map(fn ($r) => $this->row($r, $request)
+            // In a row only when the list has people of several: else each row would repeat the same name.
+            + ['organisation_label' => count($ids) > 1 ? $r->organisation?->name : null])->all();
 
         return ApiResponse::success($rows, 'OK', 200, ['pagination' => ['total' => $total, 'offset' => $offset, 'length' => $length]]);
     }
@@ -119,7 +121,7 @@ class OrganisationPeopleController extends Controller
         return ApiResponse::success($this->row($this->findRow($request, $uid), $request));
     }
 
-    /** Record section: who the person is (and, for your own row, why you can't change it). */
+    /** Who the person is: for a list that still names this address (now the component person.details). */
     public function summary(Request $request, string $uid): \Illuminate\View\View
     {
         $row = $this->findRow($request, $uid);
@@ -278,6 +280,8 @@ class OrganisationPeopleController extends Controller
             // Record sections Role / Remove show only when this user may change them.
             'can_manage' => $mayManage ? '1' : '0',
             'is_self' => $isSelf,
+            'self_note' => $mayManage ? null : 'This is you: another organisation admin (or a super-admin) can change your role.',
+            'picture' => $row->user && method_exists($row->user, 'pictureUrl') ? $row->user->pictureUrl() : null,
             'uid' => $row->uid,
             'name' => $row->user?->name,
             'email' => $row->user?->email,
@@ -285,6 +289,8 @@ class OrganisationPeopleController extends Controller
             'organisation' => $row->organisation?->name,
             'role' => $row->role,
             'role_label' => OrganisationUserRole::label($row->role),
+            // Its badge: a variant of user-interface's badge component.
+            'role_tone' => $row->role === OrganisationUserRole::ROLE_ORG_ADMIN ? 'published' : 'inactive',
             'since' => (\Iquesters\Foundation\Support\LocalTime::show($row->created_at, 'date') ?: null),
         ];
     }

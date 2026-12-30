@@ -115,11 +115,22 @@ A user's place in an organisation is two rows:
 
 Rules (`OrganisationAccess`, used by community, event and commerce):
 
-- **super-admin**: every organisation;
+- **super-admin**: every organisation, inactive ones too (nobody else can open those, and only a super-admin makes one active again);
 - **org-admin**: only the organisations where their role is `org-admin`. Being org-admin of one gives nothing in another: there the person is what their role there says (usually `member`);
 - **member**: can view the organisation.
 
 The global `admin` role grants no organisation. It only opens the admin menus and permissions, and `OrganisationRoles` keeps it in step: a user holds it while they are org-admin somewhere.
+
+### Making an organisation inactive
+
+Super-admins only, and not while another module has a reason against it. A module says so in its service provider; the message shows at *Status* (422):
+
+```php
+// organisation 2.10 and later
+if (class_exists(OrganisationClosing::class)) {
+    OrganisationClosing::blocker('event', fn (Organisation $o): array => ['It has an event that is not over yet: Annual Meet.']);
+}
+```
 
 Write through `OrganisationRoles::join()`, `setRole()`, `leave()` (or the user's `assignOrganisation()` / `removeOrganisation()`, which call them). A membership made by other code gets a `member` row from `OrganisationRoles::heal()`.
 

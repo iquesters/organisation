@@ -5,6 +5,22 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follo
 
 ## [Unreleased]
 
+### Fixed (30 Dec): after the review
+- **`PUT /organisations/{uid}` without a `status` keeps the one it has.** For a super-admin it became active.
+
+### Fixed (30 Dec): a super-admin can open and edit an inactive organisation
+- **An inactive organisation was locked for super-admins too**: not in the switcher at the top, no *Edit*, and none of its events, members, orders or payments. So nobody could make it active again. Now a super-admin works in it as in any other; the switcher marks it *Inactive*. Its own admins, crew and members stay out until it is active, as before.
+- `OrganisationAccess::adminOrganisationIds()` and `OrganisationContext::available()` give a super-admin every organisation but deleted ones.
+
+### Added (30 Dec): an organisation in use can't be made inactive
+- **Other modules say why an organisation must stay active** (`Support\OrganisationClosing::blocker()`): the event module does while it has events that are not over yet. The form shows the reason at *Status*; `DELETE /organisations/{uid}` answers 422 with it.
+
+### Changed (30 Dec): People and roles is easier to read
+- **The list** shows each person with their picture or initials, the role as a badge and the email (record component `person.summary`). The organisation shows only in a list of several, not when one is chosen at the top.
+- **An opened person** is the record component `person.details`; *Role* and *Remove from the organisation* stay below it.
+- `/organisation-people/data` has `picture`, `role_tone`, `organisation_label` and `self_note`. `/organisation-people/{uid}/summary` stays for a list that names it.
+- Needs user-interface 2.16. Run the module's seeder: it gives the list its components; a row component an admin set stays.
+
 ### Added (24 Dec): test organisations come last
 - **An organisation marked as a test (`is_test` = `1` in `organisation_metas`) comes after the others** in the public list of communities. `PublicOrganisations::testLast()` gives other modules the same order. Nothing else changes for it; there is no screen for the mark.
 
