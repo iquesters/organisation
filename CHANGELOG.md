@@ -5,6 +5,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follo
 
 ## [Unreleased]
 
+### Changed (31 Dec): one size for the logo and the cover
+- **The size for a cover is 1800 × 600 (3:1) and for a logo 800 × 800 (1:1).** The form says it right under each field. Choosing one opens a box of that shape: move and zoom the picture, with small pictures of how it will look; for a logo the circle is marked.
+- **The public page and the public list of communities show the cover 3:1 at any width, always filled.** A picture of another shape is cut to fill it. The logo on the public page fills its square too.
+- Needs user-interface 2.17.
+
 ### Fixed (30 Dec): after the review
 - **`PUT /organisations/{uid}` without a `status` keeps the one it has.** For a super-admin it became active.
 

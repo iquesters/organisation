@@ -44,7 +44,7 @@
 
 
         /* Cover, logo, name */
-        .op-cover { position: relative; height: clamp(170px, 30vw, 340px); border-radius: 1.75rem; overflow: hidden; background: linear-gradient(135deg, var(--op-from), var(--op-to)); }
+        .op-cover { position: relative; aspect-ratio: 3 / 1; border-radius: 1.75rem; overflow: hidden; background: linear-gradient(135deg, var(--op-from), var(--op-to)); }
         .op-cover img { width: 100%; height: 100%; object-fit: cover; }
         .op-share { position: absolute; top: 1rem; right: 1rem; z-index: 2; display: inline-flex; align-items: center; gap: .45rem; border: 1px solid rgba(255, 255, 255, .6); border-radius: 999px; padding: .5rem 1rem; font-weight: 600; font-size: .9rem; color: var(--op-ink); background: rgba(255, 255, 255, .85); backdrop-filter: blur(10px); box-shadow: 0 6px 18px rgba(0, 0, 0, .12); }
         .op-share:hover { background: #fff; }
@@ -52,7 +52,7 @@
         .op-blob { position: absolute; border-radius: 50%; background: rgba(255, 255, 255, .13); }
         .op-identity { position: relative; }
         .op-identity .op-logo { margin-top: -3.75rem; }
-        .op-logo { width: 7.5rem; height: 7.5rem; border-radius: 1.75rem; background: #fff; object-fit: contain; border: 5px solid #fff; box-shadow: 0 14px 34px rgba(20, 20, 40, .16); flex-shrink: 0; }
+        .op-logo { width: 7.5rem; height: 7.5rem; border-radius: 1.75rem; background: #fff; object-fit: cover; border: 5px solid #fff; box-shadow: 0 14px 34px rgba(20, 20, 40, .16); flex-shrink: 0; }
         .op-mini { display: inline-flex; align-items: center; justify-content: center; color: #fff; background: linear-gradient(135deg, var(--op-from), var(--op-to)); font-weight: 800; }
         .op-logo.op-mini { font-size: 3rem; border: 5px solid #fff !important; }
         h1.op-title { font-weight: 800; letter-spacing: -.025em; line-height: 1.1; font-size: clamp(1.7rem, 4.2vw, 2.6rem); margin: 0; }
@@ -85,7 +85,7 @@
         .text-break-anywhere { overflow-wrap: anywhere; }
         .min-w-0 { min-width: 0; }
         @media (max-width: 767.98px) {
-            .op-identity .op-logo { margin-top: -3rem; }
+            .op-identity .op-logo { margin-top: -2rem; }
             .op-logo { width: 6rem; height: 6rem; border-radius: 1.4rem; }
             .op-actions .op-btn { width: 100%; }
             .op-actions > div { flex: 1 1 100%; }

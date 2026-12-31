@@ -189,9 +189,18 @@ class OrganisationProfile
                 ],
                 // One step: the logo and cover, the page's colour, then whether the page is public.
                 ['id' => 'section_page', 'type' => 'section', 'label' => 'Logo and cover', 'description' => 'How your organisation looks on its pages and events.', 'step' => 'page', 'stepLabel' => 'Look and public page'],
-                ['id' => 'logo', 'label' => 'Logo', 'type' => 'file', 'accept' => '.jpg,.jpeg,.png,.webp', 'currentImage' => 'logo_url', 'helperText' => 'JPG, PNG or WEBP, up to 2 MB.'],
+                ['id' => 'logo', 'label' => 'Logo', 'type' => 'file', 'accept' => '.jpg,.jpeg,.png,.webp', 'currentImage' => 'logo_url', 'helperText' => 'Suggested size: 800 × 800 px. JPG, PNG or WEBP, up to 2 MB.',
+                    'crop' => ['frame' => true, 'aspectRatio' => 1, 'maxSize' => 800, 'round' => true, 'transparent' => true, 'previews' => [
+                        ['label' => 'Your page', 'ratio' => 1, 'width' => 96],
+                        ['label' => 'Website and app', 'ratio' => 1, 'width' => 64, 'round' => true],
+                        ['label' => 'On events', 'ratio' => 1, 'width' => 32, 'round' => true],
+                    ]]],
                 ['id' => 'remove_logo', 'label' => 'Remove the current logo', 'type' => 'checkbox'],
-                ['id' => 'cover', 'label' => 'Cover image', 'type' => 'file', 'accept' => '.jpg,.jpeg,.png,.webp', 'currentImage' => 'cover_url', 'currentImageShape' => 'wide', 'helperText' => 'The wide picture at the top of the public page (e.g. the school building). Landscape, about 1600 × 500; JPG, PNG or WEBP, up to 4 MB. None: a colour band.'],
+                ['id' => 'cover', 'label' => 'Cover image', 'type' => 'file', 'accept' => '.jpg,.jpeg,.png,.webp', 'currentImage' => 'cover_url', 'helperText' => 'Suggested size: 1800 × 600 px. The wide picture at the top of the public page (e.g. the school building). JPG, PNG or WEBP, up to 4 MB. None: a colour band.',
+                    'crop' => ['frame' => true, 'aspectRatio' => 3, 'maxSize' => 1800, 'previews' => [
+                        ['label' => 'Your page', 'ratio' => 3, 'width' => 300],
+                        ['label' => 'Cards', 'ratio' => 3, 'width' => 180],
+                    ]]],
                 ['id' => 'remove_cover', 'label' => 'Remove the current cover image', 'type' => 'checkbox'],
                 ...$group('look', ['step' => 'page']),
                 ['id' => 'section_public', 'type' => 'section', 'label' => 'Public page', 'description' => 'The public page shows the details and the office bearers ticked as public, never their contact details.', 'step' => 'page'],
