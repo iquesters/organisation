@@ -5,10 +5,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follo
 
 ## [Unreleased]
 
-### Changed (31 Dec): the logo and the cover are no longer cut
-- **A cover is kept 3:1 (1800 × 600) and a logo 1:1 (800 × 800), and every page shows them so.** Choosing one opens a box of that shape: move and zoom the picture, with small pictures of how it will look; for a logo the circle is marked. A cover of another shape is whole, its sides filled with a blurred copy.
-- Pictures uploaded before are put in the shape by a migration, whole; the old file stays, so it can be undone.
-- The public page shows its cover 3:1 at any width, the public list of communities too.
+### Changed (31 Dec): one size for the logo and the cover
+- **The size for a cover is 1800 × 600 (3:1) and for a logo 800 × 800 (1:1).** The form says it right under each field. Choosing one opens a box of that shape: move and zoom the picture, with small pictures of how it will look; for a logo the circle is marked.
+- **The public page and the public list of communities show the cover 3:1 at any width, always filled.** A picture of another shape is cut to fill it. The logo on the public page fills its square too.
 - Needs user-interface 2.17.
 
 ### Fixed (30 Dec): after the review

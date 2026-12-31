@@ -70,8 +70,8 @@
         .co-card { display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--line); border-radius: 1.1rem; overflow: hidden; color: inherit; text-decoration: none; transition: transform .18s ease, box-shadow .18s ease; }
         .co-card:hover { transform: translateY(-3px); box-shadow: 0 18px 40px rgba(20, 22, 35, .1); color: inherit; }
         .co-card:focus-visible { outline: 3px solid color-mix(in srgb, var(--accent) 45%, transparent); outline-offset: 2px; }
-        .co-cover { position: relative; aspect-ratio: 3 / 1; background: linear-gradient(135deg, var(--from), var(--to)); }
-        .co-cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
+        .co-cover { position: relative; overflow: hidden; aspect-ratio: 3 / 1; background: linear-gradient(135deg, var(--from), var(--to)); }
+        .co-cover img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
         .co-badge { position: absolute; top: .75rem; right: .75rem; display: inline-flex; align-items: center; gap: .35rem; padding: .3rem .6rem; border-radius: 999px; font-size: .75rem; font-weight: 600; background: #e7f8ee; color: #136c3a; }
         .co-body { position: relative; padding: 2.4rem 1.1rem 1.1rem; display: flex; flex-direction: column; gap: .4rem; flex: 1; }
         .co-logo-wrap { position: absolute; top: -1.9rem; left: 1.1rem; width: 3.8rem; height: 3.8rem; border-radius: 1rem; background: var(--surface); padding: .2rem; box-shadow: 0 4px 14px rgba(20, 22, 35, .14); }

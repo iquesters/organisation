@@ -52,7 +52,7 @@
         .op-blob { position: absolute; border-radius: 50%; background: rgba(255, 255, 255, .13); }
         .op-identity { position: relative; }
         .op-identity .op-logo { margin-top: -3.75rem; }
-        .op-logo { width: 7.5rem; height: 7.5rem; border-radius: 1.75rem; background: #fff; object-fit: contain; border: 5px solid #fff; box-shadow: 0 14px 34px rgba(20, 20, 40, .16); flex-shrink: 0; }
+        .op-logo { width: 7.5rem; height: 7.5rem; border-radius: 1.75rem; background: #fff; object-fit: cover; border: 5px solid #fff; box-shadow: 0 14px 34px rgba(20, 20, 40, .16); flex-shrink: 0; }
         .op-mini { display: inline-flex; align-items: center; justify-content: center; color: #fff; background: linear-gradient(135deg, var(--op-from), var(--op-to)); font-weight: 800; }
         .op-logo.op-mini { font-size: 3rem; border: 5px solid #fff !important; }
         h1.op-title { font-weight: 800; letter-spacing: -.025em; line-height: 1.1; font-size: clamp(1.7rem, 4.2vw, 2.6rem); margin: 0; }
