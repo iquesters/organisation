@@ -205,6 +205,26 @@ class OrganisationProfileTest extends TestCase
         $this->actingAs($this->makeUser())->get("/o/{$organisation->uid}")->assertOk()->assertSee('You are in');
     }
 
+    public function test_pictures_uploaded_before_are_put_in_their_shape_and_can_be_put_back(): void
+    {
+        $organisation = $this->makeOrganisation('TTVians');
+        $disk = Storage::disk(OrganisationProfile::LOGO_DISK);
+        $logo = UploadedFile::fake()->image('logo.png', 300, 100)->store('one', OrganisationProfile::LOGO_DISK);
+        $cover = UploadedFile::fake()->image('cover.jpg', 900, 600)->store('one', OrganisationProfile::LOGO_DISK);
+        $organisation->metas()->create(['meta_key' => OrganisationProfile::LOGO, 'meta_value' => $logo, 'status' => 'active']);
+        $organisation->metas()->create(['meta_key' => OrganisationProfile::COVER, 'meta_value' => $cover, 'status' => 'active']);
+        $migration = require __DIR__.'/../../database/migrations/2026_12_31_000001_fit_organisation_pictures.php';
+
+        $migration->up();
+        $size = fn (string $key) => array_slice(getimagesizefromstring($disk->get($organisation->fresh()->getMetaValue($key))), 0, 2);
+        $this->assertSame([300, 300], $size(OrganisationProfile::LOGO));
+        $this->assertSame([1800, 600], $size(OrganisationProfile::COVER));
+        $disk->assertExists([$logo, $cover]);
+
+        $migration->down();
+        $this->assertSame([$logo, $cover], [$organisation->fresh()->getMetaValue(OrganisationProfile::LOGO), $organisation->fresh()->getMetaValue(OrganisationProfile::COVER)]);
+    }
+
     public function test_the_logo_is_stored_privately_and_served(): void
     {
         $organisation = $this->makeOrganisation('TTVians');
@@ -260,6 +280,8 @@ class OrganisationProfileTest extends TestCase
             'cover' => UploadedFile::fake()->image('cover.jpg', 1600, 500),
         ]))->assertSessionHasNoErrors();
         $path = $organisation->getMetaValue(OrganisationProfile::COVER);
+        // Kept in the shape every page shows, whole: 3:1.
+        $this->assertSame([1600, 533], array_slice(getimagesizefromstring(Storage::disk(OrganisationProfile::LOGO_DISK)->get($path)), 0, 2));
         Storage::disk(OrganisationProfile::LOGO_DISK)->assertExists($path);
         auth()->logout();
         $this->get("/o/{$organisation->uid}")->assertOk()

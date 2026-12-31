@@ -70,7 +70,7 @@
         .co-card { display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--line); border-radius: 1.1rem; overflow: hidden; color: inherit; text-decoration: none; transition: transform .18s ease, box-shadow .18s ease; }
         .co-card:hover { transform: translateY(-3px); box-shadow: 0 18px 40px rgba(20, 22, 35, .1); color: inherit; }
         .co-card:focus-visible { outline: 3px solid color-mix(in srgb, var(--accent) 45%, transparent); outline-offset: 2px; }
-        .co-cover { position: relative; aspect-ratio: 16 / 6; background: linear-gradient(135deg, var(--from), var(--to)); }
+        .co-cover { position: relative; aspect-ratio: 3 / 1; background: linear-gradient(135deg, var(--from), var(--to)); }
         .co-cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
         .co-badge { position: absolute; top: .75rem; right: .75rem; display: inline-flex; align-items: center; gap: .35rem; padding: .3rem .6rem; border-radius: 999px; font-size: .75rem; font-weight: 600; background: #e7f8ee; color: #136c3a; }
         .co-body { position: relative; padding: 2.4rem 1.1rem 1.1rem; display: flex; flex-direction: column; gap: .4rem; flex: 1; }
@@ -89,7 +89,7 @@
 
         /* Loading placeholders, empty state, load more */
         .ph { border-radius: 1.1rem; overflow: hidden; background: var(--surface); border: 1px solid var(--line); }
-        .ph-cover { aspect-ratio: 16 / 6; }
+        .ph-cover { aspect-ratio: 3 / 1; }
         .ph-line { height: .8rem; margin: 1rem 1.1rem 0; border-radius: .4rem; }
         .ph-cover, .ph-line { background: linear-gradient(90deg, #eceef3 25%, #f6f7fa 50%, #eceef3 75%); background-size: 200% 100%; animation: shimmer 1.2s infinite linear; }
         .ph-line:last-child { margin-bottom: 1.2rem; width: 45%; }

@@ -6,10 +6,10 @@ use Iquesters\Foundation\Support\Author;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Iquesters\Foundation\Support\Uid;
 use Iquesters\Organisation\Models\Organisation;
+use Iquesters\UserInterface\Support\FixedPicture;
 
 /**
  * An organisation's profile: details kept in organisation_metas, a logo on the
@@ -21,6 +21,11 @@ class OrganisationProfile
     public const LOGO_DIRECTORY = 'organisation/logos';
 
     public const LOGO_DISK = 'local';
+
+    /** The shapes they are kept in (FixedPicture): the ratio, and the most pixels wide. */
+    public const LOGO_SHAPE = [1.0, 800];
+
+    public const COVER_SHAPE = [3.0, 1800];
 
     /** meta_key: whether the public page is on ("1"). */
     public const PUBLIC_PAGE = 'public_page';
@@ -189,9 +194,18 @@ class OrganisationProfile
                 ],
                 // One step: the logo and cover, the page's colour, then whether the page is public.
                 ['id' => 'section_page', 'type' => 'section', 'label' => 'Logo and cover', 'description' => 'How your organisation looks on its pages and events.', 'step' => 'page', 'stepLabel' => 'Look and public page'],
-                ['id' => 'logo', 'label' => 'Logo', 'type' => 'file', 'accept' => '.jpg,.jpeg,.png,.webp', 'currentImage' => 'logo_url', 'helperText' => 'JPG, PNG or WEBP, up to 2 MB.'],
+                ['id' => 'logo', 'label' => 'Logo', 'type' => 'file', 'accept' => '.jpg,.jpeg,.png,.webp', 'currentImage' => 'logo_url', 'helperText' => 'Best: 800 × 800. JPG, PNG or WEBP, up to 2 MB.',
+                    'crop' => ['frame' => true, 'aspectRatio' => self::LOGO_SHAPE[0], 'maxSize' => self::LOGO_SHAPE[1], 'round' => true, 'fill' => 'none', 'previews' => [
+                        ['label' => 'Your page', 'ratio' => 1, 'width' => 96],
+                        ['label' => 'Website and app', 'ratio' => 1, 'width' => 64, 'round' => true],
+                        ['label' => 'On events', 'ratio' => 1, 'width' => 32, 'round' => true],
+                    ]]],
                 ['id' => 'remove_logo', 'label' => 'Remove the current logo', 'type' => 'checkbox'],
-                ['id' => 'cover', 'label' => 'Cover image', 'type' => 'file', 'accept' => '.jpg,.jpeg,.png,.webp', 'currentImage' => 'cover_url', 'currentImageShape' => 'wide', 'helperText' => 'The wide picture at the top of the public page (e.g. the school building). Landscape, about 1600 × 500; JPG, PNG or WEBP, up to 4 MB. None: a colour band.'],
+                ['id' => 'cover', 'label' => 'Cover image', 'type' => 'file', 'accept' => '.jpg,.jpeg,.png,.webp', 'currentImage' => 'cover_url', 'helperText' => 'The wide picture at the top of the public page (e.g. the school building). Best: 1800 × 600; JPG, PNG or WEBP, up to 4 MB. None: a colour band.',
+                    'crop' => ['frame' => true, 'aspectRatio' => self::COVER_SHAPE[0], 'maxSize' => self::COVER_SHAPE[1], 'previews' => [
+                        ['label' => 'Your page', 'ratio' => 3, 'width' => 300],
+                        ['label' => 'Cards', 'ratio' => 3, 'width' => 180],
+                    ]]],
                 ['id' => 'remove_cover', 'label' => 'Remove the current cover image', 'type' => 'checkbox'],
                 ...$group('look', ['step' => 'page']),
                 ['id' => 'section_public', 'type' => 'section', 'label' => 'Public page', 'description' => 'The public page shows the details and the office bearers ticked as public, never their contact details.', 'step' => 'page'],
@@ -320,13 +334,11 @@ class OrganisationProfile
     {
         $old = $organisation->getMetaValue($key);
         if ($file || $remove) {
-            if ($old) {
-                Storage::disk(self::LOGO_DISK)->delete($old);
-            }
+            FixedPicture::delete($old, self::LOGO_DISK);
             $organisation->metas()->where('meta_key', $key)->delete();
         }
         if ($file) {
-            $path = $file->store($directory.'/'.$organisation->uid, self::LOGO_DISK);
+            $path = FixedPicture::store($file, $directory.'/'.$organisation->uid, self::LOGO_DISK, ...($key === self::LOGO ? [...self::LOGO_SHAPE, false] : self::COVER_SHAPE));
             $organisation->metas()->create(['meta_key' => $key, 'meta_value' => $path, 'status' => 'active', 'created_by' => $userId, 'updated_by' => $userId]);
         }
     }
