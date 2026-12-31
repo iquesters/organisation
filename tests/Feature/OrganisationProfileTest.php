@@ -101,7 +101,9 @@ class OrganisationProfileTest extends TestCase
         // The logo and cover saved now show under their upload boxes.
         $logo = collect($schema['fields'])->firstWhere('id', 'logo');
         $cover = collect($schema['fields'])->firstWhere('id', 'cover');
-        $this->assertSame(['logo_url', 'cover_url', 'wide'], [$logo['currentImage'], $cover['currentImage'], $cover['currentImageShape']]);
+        $this->assertSame(['logo_url', 'cover_url'], [$logo['currentImage'], $cover['currentImage']]);
+        // Chosen in a box of the shape every page shows: 1:1 and 3:1.
+        $this->assertSame([[true, 1.0], [true, 3.0]], [[$logo['crop']['frame'], $logo['crop']['aspectRatio']], [$cover['crop']['frame'], $cover['crop']['aspectRatio']]]);
 
         // About stops at 5000 characters with a counter; the tagline at 150.
         $about = collect($schema['fields'])->firstWhere('id', 'about');
